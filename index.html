@@ -78,7 +78,15 @@ nav.tabs button[aria-current]{color:var(--accent)}
 .meta{color:var(--mute);font-size:14px;margin:2px 0 6px}
 .last{font-size:14px;margin:0 0 10px}
 .last b{font-weight:600}
-.rows{display:grid;grid-template-columns:76px minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center;max-width:440px}
+.rows{display:grid;grid-template-columns:98px minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center;max-width:460px}
+.rows .row{display:contents}
+.swap{display:flex;align-items:center;gap:8px;margin:6px 0 2px;font-size:14px;color:var(--mute)}
+.swap select{flex:1;max-width:320px;height:40px;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:10px;padding:0 10px;font-size:16px}
+.for{font-size:13px;color:var(--mute);margin:2px 0 0}
+.steps{display:inline-flex;align-items:center;gap:4px;font-size:14px;color:var(--mute)}
+.steps span{margin-right:4px}
+.acts .steps button{width:38px;padding:0;font-size:20px;line-height:1;color:var(--ink)}
+.acts .steps button:disabled{opacity:.35;cursor:default}
 .rows .h{font-size:12px;color:var(--mute)}
 .rows .t{font-size:13px;color:var(--mute)}
 .rows .t.w{font-style:italic}
@@ -231,8 +239,19 @@ const topOf=e=>{const l=(e?.sets||[]).map(x=>x.l).filter(x=>x!=null);return l.le
 const volOf=e=>(e?.sets||[]).reduce((a,x)=>a+(x.l||0)*(x.r||0),0);
 const hasData=e=>e&&((e.sets||[]).some(x=>x.l!=null||x.r!=null)||(e.wu||[]).some(x=>x.l!=null||x.r!=null)||(e.note||'').trim());
 const get=(w,s,e)=>entries.get(idOf(w,s,e));
-const prevOf=(w,s,e)=>{for(let k=w-1;k>=1;k--){const p=get(k,s,e);if(p&&topOf(p)!=null)return{w:k,e:p}}return null};
-const bestBefore=(w,s,e)=>{let b=null;for(let k=1;k<w;k++){const t=topOf(get(k,s,e));if(t!=null&&(b==null||t>b))b=t}return b};
+/* What was actually done: the swap if one was picked, else the planned exercise. */
+const doneAs=e=>e?.sub||e?.e;
+const prefixOf=name=>(String(name).match(/^[A-Z]\d+: /)||[''])[0];
+const titleOf=(planned,sub)=>sub?prefixOf(planned)+sub:planned;
+/* Comparisons only look at earlier weeks where the same exercise was done. */
+const prevOf=(w,s,e,name=e)=>{for(let k=w-1;k>=1;k--){const p=get(k,s,e);if(p&&doneAs(p)===name&&topOf(p)!=null)return{w:k,e:p}}return null};
+const bestBefore=(w,s,e,name=e)=>{let b=null;for(let k=1;k<w;k++){const p=get(k,s,e);if(!p||doneAs(p)!==name)continue;const t=topOf(p);if(t!=null&&(b==null||t>b))b=t}return b};
+/* Swap choice for a slot: this week's, else the latest earlier week's (so a swap carries forward). '' = as planned. */
+function swapFor(w,s,e){
+ for(let k=w;k>=1;k--){const id=idOf(k,s,e),x=entries.get(id);if(typeof x?.sub==='string')return x.sub;const m=meta.swaps?.[id];if(typeof m==='string')return m}
+ return '';
+}
+const rowCount=(id,kind,dflt)=>{const n=meta.rows?.[id]?.[kind];return Number.isInteger(n)?n:dflt};
 const sessionDone=(w,s)=>tplFor(w,s).some(t=>hasData(get(w,s,t.e)));
 const setsTxt=arr=>(arr||[]).filter(x=>x.l!=null||x.r!=null).map(x=>fmtN(x.l)+'×'+(x.r??'–')).join(' · ');
 
@@ -275,34 +294,54 @@ function sessStats(){
  $('sstats').innerHTML=`<div><b>${done}/${list.length}</b><span>exercises</span></div><div><b>${sets}</b><span>working sets</span></div><div><b>${Math.round(vol).toLocaleString()} ${UNIT}</b><span>volume${ch==null?'':` · <span class="${ch>=0?'up':'down'}">${ch>=0?'+':''}${ch}% vs last wk</span>`}</span></div>`;
 }
 function rowHtml(kind,x,i){
- const lab=kind==='wu'?'Warm-up '+(i+1):'Set '+(i+1);
- return `<span class="t ${kind==='wu'?'w':''}">${lab}</span><input class="${kind}" data-k="${kind}" data-i="${i}" data-f="l" inputmode="decimal" placeholder="${UNIT}" value="${x.l??''}" aria-label="${lab} load"><input class="${kind}" data-k="${kind}" data-i="${i}" data-f="r" inputmode="numeric" placeholder="reps" value="${x.r??''}" aria-label="${lab} reps">`;
+ const lab=kind==='wu'?'Warm-up '+(i+1):'Working set '+(i+1);
+ return `<div class="row" data-row="${i}"><span class="t ${kind==='wu'?'w':''}">${lab}</span><input class="${kind}" data-k="${kind}" data-i="${i}" data-f="l" inputmode="decimal" placeholder="${UNIT}" value="${x.l??''}" aria-label="${lab} load"><input class="${kind}" data-k="${kind}" data-i="${i}" data-f="r" inputmode="numeric" placeholder="reps" value="${x.r??''}" aria-label="${lab} reps"></div>`;
 }
 const rowsHtml=(kind,arr,count)=>Array.from({length:Math.max(count,arr.length)},(_,i)=>rowHtml(kind,arr[i]||{},i)).join('');
+function swapOptions(t,sub){
+ const custom=new Set();for(const x of entries.values())if(x.s===cur.s&&x.e===t.e&&x.sub&&!t.subs.includes(x.sub))custom.add(x.sub);
+ if(sub&&!t.subs.includes(sub))custom.add(sub);
+ const opt=(v,label)=>`<option value="${esc(v)}"${v===sub?' selected':''}>${esc(label)}</option>`;
+ return opt('',t.e.replace(/^[A-Z]\d+: /,'')+' (planned)')+t.subs.map(x=>opt(x,x)).join('')+[...custom].map(x=>opt(x,x)).join('')+'<option value="__other">Other…</option>';
+}
 function cardHtml(t){
- const e=get(cur.w,cur.s,t.e)||{};const drop=/dropset/i.test(t.r);
- return `<article class="ex" data-e="${esc(t.e)}">
- <h3>${esc(t.e)}</h3>
+ const id=idOf(cur.w,cur.s,t.e),e=get(cur.w,cur.s,t.e)||{};const drop=/dropset/i.test(t.r);
+ const sub=swapFor(cur.w,cur.s,t.e);
+ const nwu=rowCount(id,'wu',parseCount(t.wu)),nsets=rowCount(id,'sets',t.n+(drop?1:0));
+ return `<article class="ex" data-e="${esc(t.e)}" data-sub="${esc(sub)}">
+ <h3 data-title>${esc(titleOf(t.e,sub))}</h3>
+ <p class="for" data-for${sub?'':' hidden'}>Swap for ${esc(t.e)}</p>
+ <label class="swap">Doing<select data-swap aria-label="Exercise done">${swapOptions(t,sub)}</select></label>
  <p class="meta"><span class="nw">${t.n} working set${t.n>1?'s':''} × ${esc(t.r)} reps</span> · <span class="nw">rest ${esc(t.rest)}</span> · <span class="nw">${esc(t.wu)} warm-up${t.wu==='1'?'':'s'}</span></p>
  <p class="last" data-last></p>
- <div class="rows" data-rows="wu"><span class="h"></span><span class="h">Load (${UNIT})</span><span class="h">Reps</span>${rowsHtml('wu',e.wu||[],parseCount(t.wu))}</div>
- <div class="rows" data-rows="sets" style="margin-top:6px">${rowsHtml('sets',e.sets||[],t.n+(drop?1:0))}</div>
+ <div class="rows" data-rows="wu"><span class="h"></span><span class="h">Load (${UNIT})</span><span class="h">Reps</span>${rowsHtml('wu',e.wu||[],nwu)}</div>
+ <div class="rows" data-rows="sets" style="margin-top:6px">${rowsHtml('sets',e.sets||[],nsets)}</div>
  <div class="calc" data-calc></div>
- <div class="acts">${restSecs(t.rest)>0?`<button class="rest" data-rest="${restSecs(t.rest)}">Start rest · ${esc(t.rest.replace('~',''))}</button>`:'<span class="meta">Superset — go straight to the next exercise</span>'}<button data-add="wu">+ warm-up</button><button data-add="sets">+ set</button></div>
- <textarea data-note placeholder="Notes${t.subs.length?' · swaps: '+esc(t.subs.join(', ')):''}">${esc(e.note||'')}</textarea>
+ <div class="acts">${restSecs(t.rest)>0?`<button class="rest" data-rest="${restSecs(t.rest)}">Start rest · ${esc(t.rest.replace('~',''))}</button>`:'<span class="meta">Superset — go straight to the next exercise</span>'}</div>
+ <div class="acts">${stepsHtml('wu','Warm-ups','warm-up')}${stepsHtml('sets','Working sets','working set')}</div>
+ <textarea data-note placeholder="Notes">${esc(e.note||'')}</textarea>
  </article>`;
 }
 function readCard(card,t){
  const pick=k=>{const out=[];card.querySelectorAll(`input[data-k="${k}"][data-f="l"]`).forEach(inp=>{const r=card.querySelector(`input[data-k="${k}"][data-i="${inp.dataset.i}"][data-f="r"]`);const l=num(inp.value),rr=reps(r.value);if(l!=null||rr!=null)out.push({l,r:rr})});return out};
- return{w:cur.w,s:cur.s,e:t.e,wu:pick('wu'),sets:pick('sets'),note:card.querySelector('[data-note]').value};
+ return{w:cur.w,s:cur.s,e:t.e,sub:card.dataset.sub||'',wu:pick('wu'),sets:pick('sets'),note:card.querySelector('[data-note]').value};
 }
 function calcFor(card,t){
- const e=readCard(card,t);const p=prevOf(cur.w,cur.s,t.e);const top=topOf(e);const best=bestBefore(cur.w,cur.s,t.e);
+ const e=readCard(card,t),name=doneAs(e);const p=prevOf(cur.w,cur.s,t.e,name);const top=topOf(e);const best=bestBefore(cur.w,cur.s,t.e,name);
+ updateSteps(card);
  card.querySelector('[data-last]').innerHTML=p?`Last time (Wk ${p.w}): <b>${esc(setsTxt(p.e.sets))}</b>`:'<span class="meta">No earlier week logged for this exercise</span>';
  let ch='';
  if(top!=null&&p){const d=top-topOf(p.e);ch=d>0?`<span class="up">▲ +${fmtN(d)} ${UNIT}</span>`:d<0?`<span class="down">▼ ${fmtN(d)} ${UNIT}</span>`:'<span>= same load</span>'}
  const pr=top!=null&&best!=null&&top>best?'<span class="pr">New best</span>':'';
  card.querySelector('[data-calc]').innerHTML=`<span>Top load <b>${fmtN(top)}</b> ${top==null?'':UNIT}</span>${ch}${pr}`;
+}
+const stepsHtml=(k,label,one)=>`<span class="steps" data-steps="${k}"><span>${label}</span><button data-step="${k}" data-d="-1" aria-label="Remove a ${one}">−</button><button data-step="${k}" data-d="1" aria-label="Add a ${one}">+</button></span>`;
+function updateSteps(card){
+ for(const k of ['wu','sets']){
+  const n=card.querySelectorAll(`[data-rows="${k}"] .row`).length;
+  card.querySelector(`[data-step="${k}"][data-d="-1"]`).disabled=n<=(k==='wu'?0:1);
+  card.querySelector(`[data-step="${k}"][data-d="1"]`).disabled=n>=(k==='wu'?MAX_WARMUPS:MAX_SETS);
+ }
 }
 function renderLog(){
  chips();
@@ -331,12 +370,42 @@ $('sessions').addEventListener('click',ev=>{const b=ev.target.closest('button');
 $('cards').addEventListener('input',ev=>{const c=ev.target.closest('.ex');if(c)saveCard(c)});
 $('cards').addEventListener('click',ev=>{
  const r=ev.target.closest('[data-rest]');
- if(r){startRest(+r.dataset.rest,r.closest('.ex').dataset.e);return}
- const b=ev.target.closest('[data-add]');if(!b)return;const c=b.closest('.ex'),k=b.dataset.add;
- const box=c.querySelector(`[data-rows="${k}"]`);const n=box.querySelectorAll('input[data-f="l"]').length;
- if(n>=(k==='wu'?MAX_WARMUPS:MAX_SETS))return;
- box.insertAdjacentHTML('beforeend',rowHtml(k,{},n));
- box.querySelector(`input[data-i="${n}"]`).focus();
+ if(r){const c=r.closest('.ex');startRest(+r.dataset.rest,c.querySelector('[data-title]').textContent);return}
+ const b=ev.target.closest('[data-step]');if(!b||b.disabled)return;
+ const c=b.closest('.ex'),k=b.dataset.step,up=b.dataset.d==='1';
+ const box=c.querySelector(`[data-rows="${k}"]`);const rows=box.querySelectorAll('.row');const n=rows.length;
+ const name=k==='wu'?'Warm-up':'Working set';
+ if(up){
+  if(n>=(k==='wu'?MAX_WARMUPS:MAX_SETS))return;
+  box.insertAdjacentHTML('beforeend',rowHtml(k,{},n));
+  box.querySelector(`input[data-i="${n}"]`).focus();
+ }else{
+  if(n<=(k==='wu'?0:1))return;
+  const last=rows[n-1],vals=[...last.querySelectorAll('input')].map(i=>i.value.trim());
+  if(vals.some(Boolean)&&!confirm(`Remove ${name} ${n} (${vals[0]||'–'} ${UNIT} × ${vals[1]||'–'})?`))return;
+  last.remove();
+ }
+ const id=idOf(cur.w,cur.s,c.dataset.e);
+ meta.rows??={};meta.rows[id]={...meta.rows[id],[k]:up?n+1:n-1};
+ saveCard(c);
+});
+$('cards').addEventListener('change',ev=>{
+ const sel=ev.target.closest('[data-swap]');if(!sel)return;
+ const c=sel.closest('.ex'),t=tplFor(cur.w,cur.s).find(x=>x.e===c.dataset.e);if(!t)return;
+ let v=sel.value;
+ if(v==='__other'){
+  const typed=(prompt('What exercise did you do instead of '+t.e+'?',c.dataset.sub||'')||'').trim().slice(0,60);
+  if(!typed){sel.value=c.dataset.sub||'';return}
+  v=typed;
+  if(![...sel.options].some(o=>o.value===v))sel.querySelector('option[value="__other"]').insertAdjacentHTML('beforebegin',`<option value="${esc(v)}">${esc(v)}</option>`);
+  sel.value=v;
+ }
+ c.dataset.sub=v;
+ c.querySelector('[data-title]').textContent=titleOf(t.e,v);
+ c.querySelector('[data-for]').hidden=!v;
+ const id=idOf(cur.w,cur.s,t.e);
+ meta.swaps??={};meta.swaps[id]=v;
+ saveCard(c);
 });
 $('sdate').addEventListener('change',()=>{
  const d=$('sdate').value;$('sdatehint').hidden=!!d;if(!ISO_DATE.test(d))return;
@@ -381,7 +450,7 @@ let pBlock=1,pSel=null;
 function renderProgress(){
  let sessions=0,sets=0,prs=0,vol=0;
  for(let w=1;w<=WEEKS;w++)for(const s of SESSIONS)if(sessionDone(w,s))sessions++;
- for(const e of entries.values()){sets+=(e.sets||[]).filter(x=>x.l!=null&&x.r!=null).length;vol+=volOf(e);const b=bestBefore(e.w,e.s,e.e),t=topOf(e);if(t!=null&&b!=null&&t>b)prs++}
+ for(const e of entries.values()){sets+=(e.sets||[]).filter(x=>x.l!=null&&x.r!=null).length;vol+=volOf(e);const b=bestBefore(e.w,e.s,e.e,doneAs(e)),t=topOf(e);if(t!=null&&b!=null&&t>b)prs++}
  $('kpi').innerHTML=`<div><b>${sessions}</b><span>sessions</span></div><div><b>${sets}</b><span>working sets</span></div><div><b>${prs}</b><span>new bests</span></div><div><b>${(vol/1000).toFixed(1)} t</b><span>total lifted</span></div>`;
  $('blocks').innerHTML=Array.from({length:BLOCKS},(_,i)=>i+1).map(b=>`<button data-b="${b}" aria-pressed="${b===pBlock}">Block ${b} · Wk ${(b-1)*WEEKS_PER_BLOCK+1}–${b*WEEKS_PER_BLOCK}</button>`).join('');
  const ths=document.querySelectorAll('thead th');for(let i=0;i<WEEKS_PER_BLOCK;i++)ths[i+1].innerHTML='<span class="wkp">Wk </span>'+((pBlock-1)*WEEKS_PER_BLOCK+i+1);
@@ -402,7 +471,7 @@ function renderDetail(){
  const[s,e]=pSel.split('|');const ws=Array.from({length:WEEKS},(_,i)=>i+1).filter(w=>blockOf(w)===pBlock);
  const rows=ws.map(w=>({w,e:get(w,s,e)}));const tops=rows.map(r=>topOf(r.e)).filter(x=>x!=null);const mx=tops.length?Math.max(...tops):0;
  d.hidden=false;
- d.innerHTML=`<h3>${esc(e)}</h3><p class="meta">${esc(s)} · Block ${pBlock}</p>`+rows.map(r=>{const t=topOf(r.e);return `<div class="wk"><span>Wk ${r.w}</span><span class="b"><i class="${t!=null&&t===mx?'best':''}" style="width:${t!=null&&mx?t/mx*100:0}%"></i></span><span>${t==null?'–':fmtN(t)+' '+UNIT}</span>${r.e?`<small>${esc(setsTxt(r.e.sets))||'no working sets'}${r.e.note?' — '+esc(r.e.note):''}</small>`:''}</div>`}).join('');
+ d.innerHTML=`<h3>${esc(e)}</h3><p class="meta">${esc(s)} · Block ${pBlock}</p>`+rows.map(r=>{const t=topOf(r.e);return `<div class="wk"><span>Wk ${r.w}</span><span class="b"><i class="${t!=null&&t===mx?'best':''}" style="width:${t!=null&&mx?t/mx*100:0}%"></i></span><span>${t==null?'–':fmtN(t)+' '+UNIT}</span>${r.e?`<small>${r.e.sub?'Did '+esc(r.e.sub)+': ':''}${esc(setsTxt(r.e.sets))||'no working sets'}${r.e.note?' — '+esc(r.e.note):''}</small>`:''}</div>`}).join('');
 }
 $('blocks').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;pBlock=+b.dataset.b;pSel=null;renderProgress()});
 $('ptab').addEventListener('click',ev=>{const r=ev.target.closest('tr[data-key]');if(!r)return;pSel=pSel===r.dataset.key?null:r.dataset.key;renderProgress();if(pSel)$('detail').scrollIntoView({block:'nearest',behavior:'smooth'})});
@@ -418,7 +487,7 @@ function renderHistory(){
  for(const e of entries.values()){if(!hasData(e))continue;const k=(e.date||'')+'|'+e.w+'|'+e.s;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e)}
  const keys=[...groups.keys()].sort((a,b)=>{const[da,wa,sa]=a.split('|'),[dbb,wb,sb]=b.split('|');return (dbb||'').localeCompare(da||'')||wb-wa||SESSIONS.indexOf(sb)-SESSIONS.indexOf(sa)});
  $('hist').innerHTML=keys.length?keys.map(k=>{const[d,w,s]=k.split('|');const order=tplFor(+w,s).map(t=>t.e);const list=groups.get(k).sort((a,b)=>order.indexOf(a.e)-order.indexOf(b.e));const vol=list.reduce((a,e)=>a+volOf(e),0);
-  return `<div class="hs"><h3>${esc(fmtDate(d))} · Week ${esc(w)} ${esc(s)}</h3><p class="m">${list.length} exercises · ${Math.round(vol).toLocaleString()} ${UNIT} volume</p>${list.map(e=>`<p><b>${esc(e.e)}</b> — ${esc(setsTxt(e.sets))||'no working sets'}${e.note?` <span class="m">· ${esc(e.note)}</span>`:''}</p>`).join('')}</div>`}).join(''):'<p class="lbl">Nothing logged yet.</p>';
+  return `<div class="hs"><h3>${esc(fmtDate(d))} · Week ${esc(w)} ${esc(s)}</h3><p class="m">${list.length} exercises · ${Math.round(vol).toLocaleString()} ${UNIT} volume</p>${list.map(e=>`<p><b>${esc(titleOf(e.e,e.sub))}</b>${e.sub?` <span class="m">(for ${esc(e.e)})</span>`:''} — ${esc(setsTxt(e.sets))||'no working sets'}${e.note?` <span class="m">· ${esc(e.note)}</span>`:''}</p>`).join('')}</div>`}).join(''):'<p class="lbl">Nothing logged yet.</p>';
 }
 const bmsg=m=>{$('bmsg').textContent=m};
 $('bexport').addEventListener('click',async()=>{
@@ -439,7 +508,7 @@ $('bimport').addEventListener('change',async ev=>{
   const j=JSON.parse(await f.text());const list=Array.isArray(j)?j:j?.entries;
   if(!Array.isArray(list)||!list.every(e=>e&&Number.isInteger(e.w)&&e.w>=1&&e.w<=WEEKS&&SESSIONS.includes(e.s)&&typeof e.e==='string'))throw new Error('not a backup from this app');
   const cleanSets=a=>(Array.isArray(a)?a:[]).slice(0,MAX_SETS).map(x=>({l:num(x?.l),r:reps(x?.r)})).filter(x=>x.l!=null||x.r!=null);
-  const next=new Map(list.map(e=>[idOf(e.w,e.s,e.e),{w:e.w,s:e.s,e:e.e.slice(0,120),date:ISO_DATE.test(e.date)?e.date:'',wu:cleanSets(e.wu).slice(0,MAX_WARMUPS),sets:cleanSets(e.sets),note:String(e.note??'').slice(0,2000),ts:Number(e.ts)||0}]));
+  const next=new Map(list.map(e=>[idOf(e.w,e.s,e.e),{w:e.w,s:e.s,e:e.e.slice(0,120),date:ISO_DATE.test(e.date)?e.date:'',wu:cleanSets(e.wu).slice(0,MAX_WARMUPS),sets:cleanSets(e.sets),note:String(e.note??'').slice(0,2000),ts:Number(e.ts)||0,...(typeof e.sub==='string'?{sub:e.sub.trim().slice(0,60)}:{})}]));
   if(!confirm(`Replace the ${entries.size} entries on this phone with ${next.size} entries from ${f.name}?`)){bmsg('Restore cancelled');return}
   try{localStorage.setItem(PREV_KEY,JSON.stringify([...entries.values()]))}catch{}
   entries=next;
@@ -449,8 +518,8 @@ $('bimport').addEventListener('change',async ev=>{
 $('copycsv').addEventListener('click',async()=>{
  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
  const cols=(p,n)=>Array.from({length:n},(_,i)=>[`${p}${i+1} load`,`${p}${i+1} reps`]).flat();
- const head=['Week','Date','Session','Exercise',...cols('WU',MAX_WARMUPS),...cols('Set',MAX_SETS),'Top load','Notes'];
- const rows=[...entries.values()].filter(hasData).sort((a,b)=>a.w-b.w||SESSIONS.indexOf(a.s)-SESSIONS.indexOf(b.s)).map(e=>{const p=(a,n)=>Array.from({length:n},(_,i)=>[a?.[i]?.l??'',a?.[i]?.r??'']).flat();return[e.w,e.date,e.s,e.e,...p(e.wu,MAX_WARMUPS),...p(e.sets,MAX_SETS),topOf(e)??'',e.note].map(q).join(',')});
+ const head=['Week','Date','Session','Exercise','Done as',...cols('WU',MAX_WARMUPS),...cols('Set',MAX_SETS),'Top load','Notes'];
+ const rows=[...entries.values()].filter(hasData).sort((a,b)=>a.w-b.w||SESSIONS.indexOf(a.s)-SESSIONS.indexOf(b.s)).map(e=>{const p=(a,n)=>Array.from({length:n},(_,i)=>[a?.[i]?.l??'',a?.[i]?.r??'']).flat();return[e.w,e.date,e.s,e.e,doneAs(e),...p(e.wu,MAX_WARMUPS),...p(e.sets,MAX_SETS),topOf(e)??'',e.note].map(q).join(',')});
  try{await navigator.clipboard.writeText([head.map(q).join(','),...rows].join('\n'));bmsg('Copied — paste into Excel or Sheets')}catch{bmsg('Copy was blocked')}
 });
 
