@@ -103,8 +103,8 @@ test.describe('restore backup', () => {
   for (const [why, body] of [
     ['not JSON', 'this is not json'],
     ['no entries', { hello: 1 }],
-    ['week out of range', { entries: [entry(13, 'Upper', 'x')] }],
-    ['unknown session', { entries: [entry(1, 'Chest', 'x')] }],
+    ['week out of range', { entries: [entry(99, 'Upper', 'x')] }],
+    ['a session that is not text', { entries: [entry(1, 5, 'x')] }],
     ['missing exercise name', { entries: [{ w: 1, s: 'Upper' }] }],
   ]) {
     test(`rejects a file with ${why} and changes nothing`, async ({ app, page }) => {
@@ -184,11 +184,11 @@ test.describe('copy as CSV', () => {
     await expect(page.locator('#bmsg')).toHaveText('Copied — paste into Excel or Sheets');
     const [head, row] = (await page.evaluate(() => window.__clip)).split('\n');
     const cols = head.split(',');
-    expect(cols).toHaveLength(24);
-    expect(cols.slice(0, 4)).toEqual(['"Week"', '"Date"', '"Session"', '"Exercise"']);
+    expect(cols).toHaveLength(25);
+    expect(cols.slice(0, 5)).toEqual(['"Week"', '"Date"', '"Session"', '"Exercise"', '"Done as"']);
     expect(cols).toContain('"WU4 reps"');
     expect(cols).toContain('"Set5 load"');
-    expect(row).toBe('"2","2026-12-01","Push","Machine Shoulder Press","1","12","2","12","3","12","4","12","10","10","20","10","30","10","40","10","50","10","50","He said ""go"""');
+    expect(row).toBe('"2","2026-12-01","Push","Machine Shoulder Press","Machine Shoulder Press","1","12","2","12","3","12","4","12","10","10","20","10","30","10","40","10","50","10","50","He said ""go"""');
   });
 
   test('sorts rows by week then session', async ({ app, page }) => {

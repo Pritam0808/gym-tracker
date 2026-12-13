@@ -49,10 +49,18 @@ test.describe('exercise card', () => {
     await expect(row.locator('input[data-k="sets"][data-f="l"]')).toHaveCount(3);
   });
 
-  test('lists swaps in the notes placeholder', async ({ app, page }) => {
+  test('lists the planned exercise and its substitutes', async ({ app, page }) => {
     await app.open();
     await app.go(4, 'Upper');
-    await expect(app.card('Flat DB Press (Heavy)').locator('textarea')).toHaveAttribute('placeholder', 'Notes · swaps: Machine Chest Press, Weighted Dip');
+    await expect(app.card('Flat DB Press (Heavy)').locator('[data-swap] option')).toHaveText(['Flat DB Press (Heavy) (planned)', 'Machine Chest Press', 'Weighted Dip', 'Other…']);
+    await expect(app.card('A1: EZ Bar Skull Crusher').locator('[data-swap] option').first()).toHaveText('EZ Bar Skull Crusher (planned)');
+  });
+
+  test('labels rows as warm-ups and working sets', async ({ app, page }) => {
+    await app.open();
+    await app.go(4, 'Upper');
+    await expect(app.card('Seated Cable Row').locator('[data-rows="sets"] .t')).toHaveText(['Working set 1', 'Working set 2', 'Working set 3']);
+    await expect(app.card('Seated Cable Row').locator('[data-rows="wu"] .t')).toHaveText(['Warm-up 1']);
   });
 
   test('shows last time\'s working sets', async ({ app, page }) => {
@@ -89,7 +97,7 @@ test.describe('exercise card', () => {
     await app.go(4, 'Upper');
     const a1 = app.card('A1: EZ Bar Skull Crusher');
     await expect(a1.locator('[data-rest]')).toHaveCount(0);
-    await expect(a1.locator('.acts')).toContainText('Superset — go straight to the next exercise');
+    await expect(a1.locator('.acts').first()).toContainText('Superset — go straight to the next exercise');
     await expect(app.card('A2: EZ Bar Curl').locator('[data-rest]')).toHaveText('Start rest · 1.5 min');
   });
 });
@@ -254,35 +262,229 @@ test.describe('saving', () => {
   });
 });
 
-test.describe('adding rows', () => {
-  test('+ set adds a row and focuses it, up to 5', async ({ app, page }) => {
+test.describe('adding and removing rows', () => {
+  const rows = (card, k) => card.locator(`[data-rows="${k}"] .row`);
+  const step = (card, k, d) => card.locator(`[data-step="${k}"][data-d="${d}"]`);
+
+  test('+ adds a working set and focuses it, up to 5', async ({ app, page }) => {
     await app.open();
     await app.go(4, 'Upper');
     const card = app.card('Flat DB Press (Heavy)');
-    const add = card.locator('[data-add="sets"]');
-    await add.click();
-    await expect(card.locator('input[data-k="sets"][data-f="l"]')).toHaveCount(2);
+    await step(card, 'sets', 1).click();
+    await expect(rows(card, 'sets')).toHaveCount(2);
     await expect(app.field(card, 'sets', 1, 'l')).toBeFocused();
-    for (let i = 0; i < 6; i++) await add.click();
-    await expect(card.locator('input[data-k="sets"][data-f="l"]')).toHaveCount(5);
+    for (let i = 0; i < 3; i++) await step(card, 'sets', 1).click();
+    await expect(rows(card, 'sets')).toHaveCount(5);
+    await expect(step(card, 'sets', 1)).toBeDisabled();
   });
 
-  test('+ warm-up adds rows up to 4', async ({ app, page }) => {
+  test('+ adds warm-ups up to 4', async ({ app, page }) => {
     await app.open();
     await app.go(4, 'Upper');
     const card = app.card('Seated DB Shoulder Press');
-    for (let i = 0; i < 5; i++) await card.locator('[data-add="wu"]').click();
-    await expect(card.locator('input[data-k="wu"][data-f="l"]')).toHaveCount(4);
+    for (let i = 0; i < 3; i++) await step(card, 'wu', 1).click();
+    await expect(rows(card, 'wu')).toHaveCount(4);
+    await expect(step(card, 'wu', 1)).toBeDisabled();
   });
 
-  test('a set typed in an added row is saved (empty rows above are dropped)', async ({ app, page }) => {
+  test('− removes an empty row straight away', async ({ app, page }) => {
     await app.open();
     await app.go(4, 'Upper');
     const card = app.card('Flat DB Press (Heavy)');
-    for (let i = 0; i < 4; i++) await card.locator('[data-add="sets"]').click();
-    await app.field(card, 'sets', 4, 'l').fill('10');
+    await expect(rows(card, 'wu')).toHaveCount(3);
+    await step(card, 'wu', -1).click();
+    await expect(rows(card, 'wu')).toHaveCount(2);
+    await expect(card.locator('[data-rows="wu"] .t')).toHaveText(['Warm-up 1', 'Warm-up 2']);
+  });
+
+  test('warm-ups can go down to 0, working sets to 1', async ({ app, page }) => {
+    await app.open();
+    await app.go(4, 'Upper');
+    const card = app.card('Seated DB Shoulder Press');
+    await step(card, 'wu', -1).click();
+    await expect(rows(card, 'wu')).toHaveCount(0);
+    await expect(step(card, 'wu', -1)).toBeDisabled();
+    await step(card, 'sets', -1).click();
+    await expect(rows(card, 'sets')).toHaveCount(1);
+    await expect(step(card, 'sets', -1)).toBeDisabled();
+  });
+
+  test('− asks before removing a row with numbers, and keeps it if you say no', async ({ app, page }) => {
+    await app.open();
+    await app.go(4, 'Upper');
+    const card = app.card('Seated DB Shoulder Press');
+    await app.field(card, 'sets', 1, 'l').fill('12.5');
+    await app.field(card, 'sets', 1, 'r').fill('9');
+    page.once('dialog', d => { expect(d.message()).toBe('Remove Working set 2 (12.5 kg × 9)?'); d.dismiss(); });
+    await step(card, 'sets', -1).click();
+    await expect(rows(card, 'sets')).toHaveCount(2);
+    expect((await app.stored()).find(e => e.w === 4 && e.e === 'Seated DB Shoulder Press').sets).toHaveLength(1);
+  });
+
+  test('− removes a row with numbers once confirmed, and deletes its data', async ({ app, page }) => {
+    await app.open();
+    await app.go(4, 'Upper');
+    const card = app.card('Seated DB Shoulder Press');
+    await app.field(card, 'sets', 0, 'l').fill('10');
+    await app.field(card, 'sets', 1, 'l').fill('12.5');
+    page.once('dialog', d => d.accept());
+    await step(card, 'sets', -1).click();
+    await expect(rows(card, 'sets')).toHaveCount(1);
+    expect((await app.stored()).find(e => e.w === 4 && e.e === 'Seated DB Shoulder Press').sets).toEqual([{ l: 10, r: null }]);
+  });
+
+  test('the number of rows is remembered', async ({ app, page }) => {
+    await app.open();
+    await app.go(4, 'Upper');
+    const card = app.card('Flat DB Press (Heavy)');
+    await step(card, 'wu', -1).click();
+    await step(card, 'sets', 1).click();
     await page.reload();
     await app.go(4, 'Upper');
-    await expect(app.field(app.card('Flat DB Press (Heavy)'), 'sets', 0, 'l')).toHaveValue('10');
+    const again = app.card('Flat DB Press (Heavy)');
+    await expect(rows(again, 'wu')).toHaveCount(2);
+    await expect(rows(again, 'sets')).toHaveCount(2);
+    await app.go(5, 'Upper');
+    await app.go(4, 'Upper');
+    await expect(rows(app.card('Flat DB Press (Heavy)'), 'wu')).toHaveCount(2);
+  });
+
+  test('other weeks keep the planned number of rows', async ({ app, page }) => {
+    await app.open();
+    await app.go(4, 'Upper');
+    await step(app.card('Flat DB Press (Heavy)'), 'wu', -1).click();
+    await app.go(3, 'Lower');
+    await app.go(1, 'Upper');
+    await expect(rows(app.card('Flat DB Press (Heavy)'), 'wu')).toHaveCount(3);
+  });
+
+  test('a set typed in an added row is saved', async ({ app, page }) => {
+    await app.open();
+    await app.go(4, 'Upper');
+    const card = app.card('Flat DB Press (Heavy)');
+    await step(card, 'sets', 1).click();
+    await app.field(card, 'sets', 0, 'l').fill('17.5');
+    await app.field(card, 'sets', 1, 'l').fill('12.5');
+    expect((await app.stored()).find(e => e.w === 4 && e.e === 'Flat DB Press (Heavy)').sets).toEqual([{ l: 17.5, r: null }, { l: 12.5, r: null }]);
+  });
+});
+
+test.describe('swapping an exercise', () => {
+  const pick = (card, value) => card.locator('[data-swap]').selectOption(value);
+
+  test('picking a substitute renames the card and saves the choice', async ({ app, page }) => {
+    await app.open();
+    await app.go(4, 'Lower');
+    const card = app.card('Hack Squat (Heavy)');
+    await pick(card, 'Leg Press');
+    await expect(card.locator('[data-title]')).toHaveText('Leg Press');
+    await expect(card.locator('[data-for]')).toHaveText('Swap for Hack Squat (Heavy)');
+    await app.field(card, 'sets', 0, 'l').fill('150');
+    expect((await app.stored()).find(e => e.w === 4 && e.e === 'Hack Squat (Heavy)')).toMatchObject({ sub: 'Leg Press', sets: [{ l: 150, r: null }] });
+    await page.reload();
+    await app.go(4, 'Lower');
+    await expect(page.locator('.ex [data-title]').first()).toHaveText('Leg Press');
+    await expect(page.locator('.ex [data-swap]').first()).toHaveValue('Leg Press');
+  });
+
+  test('the swap is kept even before any set is logged', async ({ app, page }) => {
+    await app.open();
+    await app.go(4, 'Lower');
+    await pick(app.card('Hack Squat (Heavy)'), 'Machine Squat');
+    await page.reload();
+    await app.go(4, 'Lower');
+    await expect(page.locator('.ex [data-title]').first()).toHaveText('Machine Squat');
+  });
+
+  test('the swap carries forward to later weeks until changed', async ({ app, page }) => {
+    await app.open();
+    await app.go(3, 'Lower');
+    await pick(app.card('Hack Squat (Heavy)'), 'Leg Press');
+    await app.go(4, 'Lower');
+    await expect(page.locator('.ex [data-title]').first()).toHaveText('Leg Press');
+    await pick(page.locator('.ex').first(), '');
+    await expect(page.locator('.ex [data-title]').first()).toHaveText('Hack Squat (Heavy)');
+    await expect(page.locator('.ex [data-for]').first()).toBeHidden();
+    await app.go(3, 'Lower');
+    await expect(page.locator('.ex [data-title]').first()).toHaveText('Leg Press');
+  });
+
+  test('earlier weeks are not changed by a later swap', async ({ app, page }) => {
+    await app.open();
+    await app.go(4, 'Lower');
+    await pick(app.card('Hack Squat (Heavy)'), 'Leg Press');
+    await app.go(2, 'Lower');
+    await expect(page.locator('.ex [data-title]').first()).toHaveText('Hack Squat (Heavy)');
+  });
+
+  test('superset labels are kept', async ({ app, page }) => {
+    await app.open();
+    await app.go(4, 'Upper');
+    const card = app.card('A2: EZ Bar Curl');
+    await pick(card, 'DB Curl');
+    await expect(card.locator('[data-title]')).toHaveText('A2: DB Curl');
+  });
+
+  test('Other… lets you type any exercise', async ({ app, page }) => {
+    await app.open();
+    await app.go(4, 'Lower');
+    const card = app.card('Hack Squat (Heavy)');
+    page.once('dialog', d => { expect(d.message()).toBe('What exercise did you do instead of Hack Squat (Heavy)?'); d.accept('Smith Machine Squat'); });
+    await pick(card, '__other');
+    await expect(card.locator('[data-title]')).toHaveText('Smith Machine Squat');
+    await expect(card.locator('[data-swap]')).toHaveValue('Smith Machine Squat');
+    await app.field(card, 'sets', 0, 'r').fill('8');
+    await page.reload();
+    await app.go(5, 'Lower');
+    await app.go(4, 'Lower');
+    await expect(page.locator('.ex [data-swap]').first().locator('option')).toContainText(['Smith Machine Squat']);
+  });
+
+  test('cancelling Other… keeps the previous choice', async ({ app, page }) => {
+    await app.open();
+    await app.go(4, 'Lower');
+    const card = app.card('Hack Squat (Heavy)');
+    await pick(card, 'Leg Press');
+    page.once('dialog', d => d.dismiss());
+    await pick(card, '__other');
+    await expect(card.locator('[data-swap]')).toHaveValue('Leg Press');
+    await expect(card.locator('[data-title]')).toHaveText('Leg Press');
+  });
+
+  test('last time and new best only compare the same exercise', async ({ app, page }) => {
+    await app.open();
+    await app.go(4, 'Lower');
+    const card = app.card('Hack Squat (Heavy)');
+    await pick(card, 'Machine Squat');
+    await expect(card.locator('[data-last]')).toHaveText('No earlier week logged for this exercise');
+    await app.field(card, 'sets', 0, 'l').fill('200');
+    await expect(card.locator('.pr')).toHaveCount(0);
+    await pick(card, '');
+    await expect(card.locator('[data-last]')).toHaveText('Last time (Wk 2): 140×7');
+    await expect(card.locator('.pr')).toHaveText('New best');
+  });
+
+  test('history and the rest timer show what was done', async ({ app, page }) => {
+    await app.open();
+    await app.go(4, 'Lower');
+    const card = app.card('Hack Squat (Heavy)');
+    await pick(card, 'Leg Press');
+    await app.field(card, 'sets', 0, 'l').fill('150');
+    await card.locator('[data-rest]').click();
+    await expect(page.locator('#tlabel')).toHaveText('Leg Press');
+    await page.locator('#tstop').click();
+    await app.tab('history');
+    await expect(page.locator('.hs').first()).toContainText('Leg Press (for Hack Squat (Heavy)) — 150×–');
+  });
+
+  test('a backup keeps swaps', async ({ app, page }) => {
+    await app.open();
+    await app.go(4, 'Lower');
+    await pick(app.card('Hack Squat (Heavy)'), 'Leg Press');
+    await app.field(app.card('Hack Squat (Heavy)'), 'sets', 0, 'l').fill('150');
+    await app.tab('history');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#bexport').click()]);
+    const data = JSON.parse(require('node:fs').readFileSync(await download.path(), 'utf8'));
+    expect(data.entries.find(e => e.w === 4 && e.e === 'Hack Squat (Heavy)').sub).toBe('Leg Press');
   });
 });

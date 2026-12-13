@@ -29,6 +29,13 @@ h1,h2,h3{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui
 
 .top{background:var(--band);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 0 16px}
 .top h1{font-size:30px}
+.toprow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.hello{margin:0 0 2px;font-size:14px;opacity:.9}
+.more{flex:none;width:44px;height:44px;margin:-4px -10px 0 0;border:0;border-radius:22px;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center}
+.more svg{width:22px;height:22px;fill:currentColor}
+.more[aria-pressed=true]{background:rgba(255,255,255,.3)}
+#sessions.many{display:flex;overflow-x:auto}
+.chips.wrapx{flex-wrap:wrap}
 .top .sub{opacity:.92;margin:2px 0 10px;font-size:15px}
 .bar{height:8px;background:rgba(255,255,255,.22);border-radius:4px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--yel);width:0}
@@ -42,7 +49,7 @@ nav.tabs button[aria-current]{color:var(--accent)}
 .chips{display:flex;gap:6px;padding:12px 0 4px;overflow-x:auto;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 #weeks{-webkit-mask-image:linear-gradient(to right,#000 85%,transparent);mask-image:linear-gradient(to right,#000 85%,transparent);padding-right:24px}
-#sessions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}
+#sessions{display:grid;overflow:visible}
 #sessions button{padding:0 4px;min-width:0;font-size:15px}
 .chips button{flex:none;min-width:44px;height:44px;border:0;border-radius:22px;background:var(--field);font-weight:600;padding:0 14px}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -54,7 +61,7 @@ nav.tabs button[aria-current]{color:var(--accent)}
 
 <header class="top">
  <div class="wrap">
-  <h1>Essentials 5x</h1>
+  <div class="toprow"><div><p class="hello" id="hello" hidden></p><h1 id="ptitle">Essentials 5x</h1></div><button class="more" id="opensettings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
   <p class="sub" id="sub"></p>
   <div class="bar" role="progressbar" id="pbarw" aria-label="Program progress" aria-valuemin="0"><i id="pbar"></i></div>
   <p class="barl" id="pbarl"></p>
@@ -78,7 +85,15 @@ nav.tabs button[aria-current]{color:var(--accent)}
 .meta{color:var(--mute);font-size:14px;margin:2px 0 6px}
 .last{font-size:14px;margin:0 0 10px}
 .last b{font-weight:600}
-.rows{display:grid;grid-template-columns:76px minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center;max-width:440px}
+.rows{display:grid;grid-template-columns:98px minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center;max-width:460px}
+.rows .row{display:contents}
+.swap{display:flex;align-items:center;gap:8px;margin:6px 0 2px;font-size:14px;color:var(--mute)}
+.swap select{flex:1;max-width:320px;height:40px;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:10px;padding:0 10px;font-size:16px}
+.for{font-size:13px;color:var(--mute);margin:2px 0 0}
+.steps{display:inline-flex;align-items:center;gap:4px;font-size:14px;color:var(--mute)}
+.steps span{margin-right:4px}
+.acts .steps button{width:38px;padding:0;font-size:20px;line-height:1;color:var(--ink)}
+.acts .steps button:disabled{opacity:.35;cursor:default}
 .rows .h{font-size:12px;color:var(--mute)}
 .rows .t{font-size:13px;color:var(--mute)}
 .rows .t.w{font-style:italic}
@@ -167,6 +182,54 @@ tr.sess td{font-size:19px;font-weight:800;text-align:left;cursor:default;border-
  </div>
  <div id="hist"></div>
 </section>
+
+<style>
+#v-settings h2{font-size:28px;margin:18px 0 4px}
+.panel{margin:14px 0;padding:16px;background:var(--field);border-radius:14px}
+.panel h3{font-size:20px;margin-bottom:6px}
+.panel p{margin:4px 0 12px;font-size:14px;color:var(--mute)}
+.fld{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.fld input{height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:0 12px;font-size:16px;width:100%}
+#pmsg{margin:10px 0 0;min-height:0}
+#pmsg:empty{display:none}
+.ed{padding:14px 0;border-bottom:1px solid var(--line)}
+.ed .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ed .g .full{grid-column:1/-1}
+.ed .eacts{display:flex;gap:8px;margin-top:10px}
+.ed .eacts button{height:38px;border:1px solid var(--line);background:none;border-radius:19px;padding:0 14px;font-size:14px;color:var(--ink)}
+.ed .eacts button.del{color:var(--down);margin-left:auto}
+.ed .eacts button:disabled{opacity:.35}
+#edadd{margin:14px 0}
+</style>
+<section id="v-settings" hidden>
+ <h2>Settings</h2>
+ <div class="panel">
+  <h3>You</h3>
+  <label class="fld">Your name<input id="pname" maxlength="40" autocomplete="given-name" placeholder="Shown at the top of the app"></label>
+  <p>Everything stays on this phone. There is no account or sign-in; use Save backup in History to move your log to a new phone.</p>
+ </div>
+ <div class="panel">
+  <h3>Workout plan</h3>
+  <p id="pinfo"></p>
+  <div class="btns">
+   <button id="pedit">Edit plan</button>
+   <button class="sec" id="pexport">Export plan (CSV)</button>
+   <label class="sec">Import plan<input type="file" id="pimport" accept=".csv,text/csv,text/plain" hidden></label>
+   <button class="sec" id="preset" hidden>Use original plan</button>
+  </div>
+  <p id="pmsg" role="status"></p>
+  <p>To build your own plan: export, edit the CSV in Excel or Google Sheets, then import it. Columns: Block, Session, Exercise, Warm-ups, Working sets, Reps, Target RPE, Rest, Substitutes (separate substitutes with |).</p>
+ </div>
+ <div id="editor" class="panel" hidden>
+  <h3>Edit plan</h3>
+  <p>Changes save as you type. Renaming an exercise keeps what you've logged for it.</p>
+  <label class="fld">Plan name<input id="edname" maxlength="40"></label>
+  <div class="chips wrapx" id="edblocks"></div>
+  <div class="chips wrapx" id="edsess"></div>
+  <div id="edlist"></div>
+  <div class="btns"><button id="edadd">+ Add exercise</button></div>
+ </div>
+</section>
 </main>
 
 <style>
@@ -189,10 +252,45 @@ tr.sess td{font-size:19px;font-weight:800;text-align:left;cursor:default;border-
 
 <script>
 {
-const T=[{"b":1,"s":"Upper","d":1,"e":"Flat DB Press (Heavy)","wu":"2-3","n":1,"r":"4-6","rest":"~3 min","subs":["Machine Chest Press","Weighted Dip"]},{"b":1,"s":"Upper","d":1,"e":"Flat DB Press (Back off)","wu":"0","n":1,"r":"8-10","rest":"~3 min","subs":["Machine Chest Press","Weighted Dip"]},{"b":1,"s":"Upper","d":1,"e":"2-Grip Lat Pulldown","wu":"2","n":2,"r":"10-12","rest":"~2 min","subs":["2-Grip Pull-up","Machine Pulldown"]},{"b":1,"s":"Upper","d":1,"e":"Seated DB Shoulder Press","wu":"1","n":2,"r":"10-12","rest":"~2 min","subs":["Machine Shoulder Press","Standing DB Arnold Press"]},{"b":1,"s":"Upper","d":1,"e":"Seated Cable Row","wu":"1","n":2,"r":"10-12 (dropset)","rest":"~2 min","subs":["Incline Chest-supported DB Row","Chest-Supported T-Bar Row"]},{"b":1,"s":"Upper","d":1,"e":"A1: EZ Bar Skull Crusher","wu":"1","n":2,"r":"12-15","rest":"0 min","subs":["Overhead Cable Triceps Extension","DB French Press"]},{"b":1,"s":"Upper","d":1,"e":"A2: EZ Bar Curl","wu":"1","n":2,"r":"12-15","rest":"~1.5 min","subs":["DB Curl","Cable EZ Curl"]},{"b":1,"s":"Lower","d":2,"e":"Hack Squat (Heavy)","wu":"2-3","n":1,"r":"4-6","rest":"~3 min","subs":["Machine Squat","Leg Press"]},{"b":1,"s":"Lower","d":2,"e":"Hack Squat (Back off)","wu":"0","n":1,"r":"8-10","rest":"~3 min","subs":["Machine Squat","Leg Press"]},{"b":1,"s":"Lower","d":2,"e":"Seated Hamstring Curl","wu":"1","n":1,"r":"10-12 (dropset)","rest":"~1.5 min","subs":["Nordic Ham Curl","Lying Leg Curl"]},{"b":1,"s":"Lower","d":2,"e":"A1: Standing Calf Raise","wu":"1","n":2,"r":"10-12","rest":"0 min","subs":["Seated Calf Raise","Leg Press Toe Press"]},{"b":1,"s":"Lower","d":2,"e":"A2: Hanging Leg Raise","wu":"1","n":2,"r":"10-12","rest":"~1.5 min","subs":["Roman Chair Crunch","Reverse Crunch"]},{"b":1,"s":"Push","d":3,"e":"Machine Shoulder Press","wu":"2","n":3,"r":"8-10","rest":"~2 min","subs":["Seated DB Shoulder Press","Standing DB Arnold Press"]},{"b":1,"s":"Push","d":3,"e":"Cable Chest Press","wu":"2","n":2,"r":"10-12 (dropset)","rest":"~2 min","subs":["Weighted Dip","Flat DB Press"]},{"b":1,"s":"Push","d":3,"e":"Triceps Pressdown","wu":"1","n":2,"r":"12-15 (dropset)","rest":"~1.5 min","subs":["Cable Triceps Kickback","DB Triceps Kickback"]},{"b":1,"s":"Push","d":3,"e":"Close-Grip Push Up","wu":"1","n":1,"r":"Failure","rest":"~1.5 min","subs":["Incline Close-Grip Push Up","Kneeling Modified Push Up"]},{"b":1,"s":"Push","d":3,"e":"DB Lateral Raise","wu":"1","n":2,"r":"12-15","rest":"~1.5 min","subs":["Cable Lateral Raise","Machine Lateral Raise"]},{"b":1,"s":"Pull","d":4,"e":"1-Arm Half-Kneeling Lat Pulldown","wu":"1","n":1,"r":"10-12","rest":"~1.5 min","subs":["Cable Lat Pullover","1-Arm Lat Pull-In"]},{"b":1,"s":"Pull","d":4,"e":"Weighted Pullup","wu":"2","n":3,"r":"6-8","rest":"~2 min","subs":["Lat Pulldown","Neutral-Grip Pullup"]},{"b":1,"s":"Pull","d":4,"e":"Pendlay Row","wu":"2","n":2,"r":"8-10","rest":"~2 min","subs":["T-Bar Row","Seated Cable Row"]},{"b":1,"s":"Pull","d":4,"e":"Bayesian Cable Curl","wu":"1","n":2,"r":"12-15","rest":"~1.5 min","subs":["DB Incline Curl","DB Curl"]},{"b":1,"s":"Pull","d":4,"e":"Rope Facepull","wu":"1","n":2,"r":"10-12 (dropset)","rest":"~1.5 min","subs":["Reverse Pec Deck","Reverse Cable Flye"]},{"b":1,"s":"Legs","d":5,"e":"Romanian Deadlift","wu":"2","n":2,"r":"10-12","rest":"~2 min","subs":["DB Romanian Deadlift","45\u00b0 Hyperextension"]},{"b":1,"s":"Legs","d":5,"e":"Leg Press","wu":"2","n":3,"r":"10-12","rest":"~2 min","subs":["Goblet Squat","DB Walking Lunge"]},{"b":1,"s":"Legs","d":5,"e":"Leg Extension","wu":"1","n":1,"r":"10-12 (dropset)","rest":"~1.5 min","subs":["DB Step-Up","Goblet Squat"]},{"b":1,"s":"Legs","d":5,"e":"A1: Seated Calf Raise","wu":"1","n":2,"r":"12-15","rest":"0 min","subs":["Standing Calf Raise","Leg Press Toe Press"]},{"b":1,"s":"Legs","d":5,"e":"A2: Cable Crunch","wu":"1","n":2,"r":"12-15","rest":"~1.5 min","subs":["Machine Crunch","Plate-Weighted Crunch"]},{"b":2,"s":"Upper","d":1,"e":"2-Grip Pullup","wu":"1-2","n":2,"r":"8-10","rest":"~2 min","subs":["Machine Pulldown","2-Grip Lat Pulldown"]},{"b":2,"s":"Upper","d":1,"e":"Weighted Dip (Heavy)","wu":"2-3","n":1,"r":"6-8","rest":"~3 min","subs":["Machine Chest Press","Flat DB Press"]},{"b":2,"s":"Upper","d":1,"e":"Weighted Dip (Back off)","wu":"0","n":1,"r":"10-12","rest":"~3 min","subs":["Machine Chest Press","Flat DB Press"]},{"b":2,"s":"Upper","d":1,"e":"Incline Chest-Supported DB Row","wu":"1","n":2,"r":"8-10","rest":"~2 min","subs":["Chest-Supported T-Bar Row","Seated Cable Row"]},{"b":2,"s":"Upper","d":1,"e":"Standing DB Arnold Press","wu":"1","n":2,"r":"8-10","rest":"~2 min","subs":["Machine Shoulder Press","Seated DB Shoulder Press"]},{"b":2,"s":"Upper","d":1,"e":"A1: DB Incline Curl","wu":"1","n":2,"r":"15-20","rest":"0 min","subs":["Cable EZ Curl","EZ Bar Curl"]},{"b":2,"s":"Upper","d":1,"e":"A2: DB French Press","wu":"1","n":2,"r":"15-20","rest":"~1.5 min","subs":["Overhead Cable Triceps Extension","EZ Bar Skull Crusher"]},{"b":2,"s":"Lower","d":2,"e":"Single-Leg Leg Press (Heavy)","wu":"2-3","n":1,"r":"6-8 per leg","rest":"~3 min","subs":["Machine Squat","Hack Squat"]},{"b":2,"s":"Lower","d":2,"e":"Single-Leg Leg Press (Back off)","wu":"0","n":1,"r":"10-12 per leg","rest":"~3 min","subs":["Machine Squat","Hack Squat"]},{"b":2,"s":"Lower","d":2,"e":"Glute-Ham Raise","wu":"1","n":1,"r":"10-12","rest":"~1.5 min","subs":["Nordic Ham Curl","Lying Leg Curl"]},{"b":2,"s":"Lower","d":2,"e":"A1: Roman Chair Crunch","wu":"1","n":2,"r":"12-15","rest":"0 min","subs":["Reverse Crunch","Hanging Leg Raise"]},{"b":2,"s":"Lower","d":2,"e":"A2: Seated Calf Raise","wu":"1","n":2,"r":"12-15","rest":"~1.5 min","subs":["Standing Calf Raise","Leg Press Toe Press"]},{"b":2,"s":"Push","d":3,"e":"Machine Chest Press","wu":"2","n":2,"r":"8-10","rest":"~2 min","subs":["Weighted Dip","Flat DB Press"]},{"b":2,"s":"Push","d":3,"e":"Seated DB Shoulder Press","wu":"2","n":3,"r":"10-12","rest":"~2 min","subs":["Standing DB Arnold Press","Machine Shoulder Press"]},{"b":2,"s":"Push","d":3,"e":"Cable Triceps Kickback","wu":"1","n":2,"r":"12-15 (dropset)","rest":"~1.5 min","subs":["DB Triceps Kickback","Triceps Pressdown"]},{"b":2,"s":"Push","d":3,"e":"Close-Grip Push Up","wu":"1","n":1,"r":"Failure","rest":"~1.5 min","subs":["Incline Close-Grip Push Up","Kneeling Modified Push Up"]},{"b":2,"s":"Push","d":3,"e":"Cable Lateral Raise","wu":"1","n":2,"r":"12-15","rest":"~1.5 min","subs":["Machine Lateral Raise","DB Lateral Raise"]},{"b":2,"s":"Pull","d":4,"e":"1-Arm Half-Kneeling Lat Pulldown","wu":"1","n":1,"r":"10-12","rest":"~1.5 min","subs":["Cable Lat Pullover","1-Arm Lat Pull-In"]},{"b":2,"s":"Pull","d":4,"e":"T-Bar Row","wu":"2","n":2,"r":"10-12","rest":"~2 min","subs":["Seated Cable Row","Pendlay Row"]},{"b":2,"s":"Pull","d":4,"e":"Lat Pulldown","wu":"2","n":3,"r":"8-10 (dropset)","rest":"~2 min","subs":["Neutral-Grip Lat Pulldown","Weighted Pullup"]},{"b":2,"s":"Pull","d":4,"e":"Reverse Pec Deck","wu":"1","n":2,"r":"12-15 (dropset)","rest":"~1.5 min","subs":["Reverse Cable Flye","Rope Facepull"]},{"b":2,"s":"Pull","d":4,"e":"Spider Curl","wu":"1","n":2,"r":"12-15 (dropset)","rest":"~1.5 min","subs":["DB Preacher Curl","Bayesian Cable Curl"]},{"b":2,"s":"Legs","d":5,"e":"DB Bulgarian Split Squat","wu":"2","n":3,"r":"10-12","rest":"~2 min","subs":["Goblet Squat","Leg Press"]},{"b":2,"s":"Legs","d":5,"e":"DB Romanian Deadlift","wu":"2","n":2,"r":"10-12","rest":"~2 min","subs":["Romanian Deadlift","45\u00b0 Hyperextension"]},{"b":2,"s":"Legs","d":5,"e":"Goblet Squat","wu":"1","n":1,"r":"12-15","rest":"~1.5 min","subs":["Leg Extension","Step-Up"]},{"b":2,"s":"Legs","d":5,"e":"A1: Leg Press Toe Press","wu":"1","n":2,"r":"15-20","rest":"0 min","subs":["Standing Calf Raise","Seated Calf Raise"]},{"b":2,"s":"Legs","d":5,"e":"A2: Machine Crunch","wu":"1","n":2,"r":"10-12","rest":"~1.5 min","subs":["Plate-Weighted Crunch","Cable Crunch"]},{"b":3,"s":"Upper","d":1,"e":"Machine Chest Press (Heavy)","wu":"2-3","n":1,"r":"4-6","rest":"~3 min","subs":["Flat DB Press","Weighted Dip"]},{"b":3,"s":"Upper","d":1,"e":"Machine Chest Press (Back off)","wu":"0","n":1,"r":"8-10","rest":"~3 min","subs":["Flat DB Press","Weighted Dip"]},{"b":3,"s":"Upper","d":1,"e":"Machine Pulldown","wu":"2","n":2,"r":"10-12 (dropset)","rest":"~2 min","subs":["2-Grip Lat Pulldown","Weighted Pullup"]},{"b":3,"s":"Upper","d":1,"e":"Cable Shoulder Press","wu":"1","n":2,"r":"12-15 (dropset)","rest":"~2 min","subs":["Machine Shoulder Press","Seated DB Shoulder Press"]},{"b":3,"s":"Upper","d":1,"e":"Helms DB Row","wu":"1","n":2,"r":"10-12","rest":"~2 min","subs":["Chest-Supported T-Bar Row","Machine Row"]},{"b":3,"s":"Upper","d":1,"e":"A1: Overhead Cable Triceps Extension","wu":"1","n":2,"r":"12-15","rest":"0 min","subs":["EZ Bar Skull Crusher","DB French Press"]},{"b":3,"s":"Upper","d":1,"e":"A2: Cable EZ Curl","wu":"1","n":2,"r":"12-15","rest":"~1.5 min","subs":["EZ Bar Curl","DB Curl"]},{"b":3,"s":"Lower","d":2,"e":"Machine Squat (Heavy)","wu":"2-3","n":1,"r":"4-6","rest":"~3 min","subs":["Hack Squat","Leg Press"]},{"b":3,"s":"Lower","d":2,"e":"Machine Squat (Back off)","wu":"0","n":1,"r":"8-10","rest":"~3 min","subs":["Hack Squat","Leg Press"]},{"b":3,"s":"Lower","d":2,"e":"Nordic Ham Curl","wu":"1","n":1,"r":"8-10","rest":"~1.5 min","subs":["Lying Leg Curl","Glute-Ham Raise"]},{"b":3,"s":"Lower","d":2,"e":"A1: Seated Calf Raise","wu":"1","n":2,"r":"10-12","rest":"0 min","subs":["Standing Calf Raise","Leg Press Toe Press"]},{"b":3,"s":"Lower","d":2,"e":"A2: Two-Arms Two-Legs Dead Bug","wu":"1","n":2,"r":"10-12","rest":"~1.5 min","subs":["Reverse Crunch","Roman Chair Crunch"]},{"b":3,"s":"Push","d":3,"e":"Standing DB Arnold Press","wu":"2","n":2,"r":"10-12","rest":"~2 min","subs":["Seated DB Shoulder Press","Machine Shoulder Press"]},{"b":3,"s":"Push","d":3,"e":"Cable Chest Press","wu":"2","n":2,"r":"10-12 (dropset)","rest":"~2 min","subs":["Weighted Dip","Flat DB Press"]},{"b":3,"s":"Push","d":3,"e":"DB Triceps Kickback","wu":"1","n":2,"r":"10-12 (dropset)","rest":"~1.5 min","subs":["Triceps Pressdown","Cable Triceps Kickback"]},{"b":3,"s":"Push","d":3,"e":"Close-Grip Push Up","wu":"1","n":1,"r":"Failure","rest":"~1.5 min","subs":["Incline Close-Grip Push Up","Kneeling Modified Push Up"]},{"b":3,"s":"Push","d":3,"e":"Machine Lateral Raise","wu":"1","n":2,"r":"10-12","rest":"~1.5 min","subs":["DB Lateral Raise","Cable Lateral Raise"]},{"b":3,"s":"Pull","d":4,"e":"1-Arm Half-Kneeling Lat Pulldown","wu":"1","n":1,"r":"10-12","rest":"~1.5 min","subs":["Cable Lat Pullover","1-Arm Lat Pull-In"]},{"b":3,"s":"Pull","d":4,"e":"Neutral-Grip Lat Pulldown","wu":"2","n":3,"r":"8-10 (dropset)","rest":"~2 min","subs":["Weighted Pullup","Lat Pulldown"]},{"b":3,"s":"Pull","d":4,"e":"Meadows Row","wu":"2","n":2,"r":"10-12","rest":"~2 min","subs":["Single-Arm DB Row","Pendlay Row"]},{"b":3,"s":"Pull","d":4,"e":"Inverse Zottman Curl","wu":"1","n":2,"r":"10-12 (dropset)","rest":"~1.5 min","subs":["Hammer Curl","DB Curl"]},{"b":3,"s":"Pull","d":4,"e":"Bent-Over Reverse DB Flye","wu":"1","n":2,"r":"15-20","rest":"~1.5 min","subs":["Reverse Cable Flye","Rope Facepull"]},{"b":3,"s":"Legs","d":5,"e":"Romanian Deadlift","wu":"2","n":2,"r":"10-12","rest":"~2 min","subs":["DB Romanian Deadlift","45\u00b0 Hyperextension"]},{"b":3,"s":"Legs","d":5,"e":"DB Walking Lunge","wu":"2","n":3,"r":"8-10","rest":"~2 min","subs":["DB Step-Up","DB Bulgarian Split Squat"]},{"b":3,"s":"Legs","d":5,"e":"Leg Extension","wu":"1","n":1,"r":"12-15 (dropset)","rest":"~1.5 min","subs":["Goblet Squat","DB Step-Up"]},{"b":3,"s":"Legs","d":5,"e":"A1: Standing Calf Raise","wu":"1","n":2,"r":"15-20","rest":"0 min","subs":["Seated Calf Raise","Leg Press Toe Press"]},{"b":3,"s":"Legs","d":5,"e":"A2: Plate-Weighted Crunch","wu":"1","n":2,"r":"12-15","rest":"~1.5 min","subs":["Cable Crunch","Machine Crunch"]}];
+const DEFAULT_T=[{"b":1,"s":"Upper","d":1,"e":"Flat DB Press (Heavy)","wu":"2-3","n":1,"r":"4-6","rest":"~3 min","subs":["Machine Chest Press","Weighted Dip"]},{"b":1,"s":"Upper","d":1,"e":"Flat DB Press (Back off)","wu":"0","n":1,"r":"8-10","rest":"~3 min","subs":["Machine Chest Press","Weighted Dip"]},{"b":1,"s":"Upper","d":1,"e":"2-Grip Lat Pulldown","wu":"2","n":2,"r":"10-12","rest":"~2 min","subs":["2-Grip Pull-up","Machine Pulldown"]},{"b":1,"s":"Upper","d":1,"e":"Seated DB Shoulder Press","wu":"1","n":2,"r":"10-12","rest":"~2 min","subs":["Machine Shoulder Press","Standing DB Arnold Press"]},{"b":1,"s":"Upper","d":1,"e":"Seated Cable Row","wu":"1","n":2,"r":"10-12 (dropset)","rest":"~2 min","subs":["Incline Chest-supported DB Row","Chest-Supported T-Bar Row"]},{"b":1,"s":"Upper","d":1,"e":"A1: EZ Bar Skull Crusher","wu":"1","n":2,"r":"12-15","rest":"0 min","subs":["Overhead Cable Triceps Extension","DB French Press"]},{"b":1,"s":"Upper","d":1,"e":"A2: EZ Bar Curl","wu":"1","n":2,"r":"12-15","rest":"~1.5 min","subs":["DB Curl","Cable EZ Curl"]},{"b":1,"s":"Lower","d":2,"e":"Hack Squat (Heavy)","wu":"2-3","n":1,"r":"4-6","rest":"~3 min","subs":["Machine Squat","Leg Press"]},{"b":1,"s":"Lower","d":2,"e":"Hack Squat (Back off)","wu":"0","n":1,"r":"8-10","rest":"~3 min","subs":["Machine Squat","Leg Press"]},{"b":1,"s":"Lower","d":2,"e":"Seated Hamstring Curl","wu":"1","n":1,"r":"10-12 (dropset)","rest":"~1.5 min","subs":["Nordic Ham Curl","Lying Leg Curl"]},{"b":1,"s":"Lower","d":2,"e":"A1: Standing Calf Raise","wu":"1","n":2,"r":"10-12","rest":"0 min","subs":["Seated Calf Raise","Leg Press Toe Press"]},{"b":1,"s":"Lower","d":2,"e":"A2: Hanging Leg Raise","wu":"1","n":2,"r":"10-12","rest":"~1.5 min","subs":["Roman Chair Crunch","Reverse Crunch"]},{"b":1,"s":"Push","d":3,"e":"Machine Shoulder Press","wu":"2","n":3,"r":"8-10","rest":"~2 min","subs":["Seated DB Shoulder Press","Standing DB Arnold Press"]},{"b":1,"s":"Push","d":3,"e":"Cable Chest Press","wu":"2","n":2,"r":"10-12 (dropset)","rest":"~2 min","subs":["Weighted Dip","Flat DB Press"]},{"b":1,"s":"Push","d":3,"e":"Triceps Pressdown","wu":"1","n":2,"r":"12-15 (dropset)","rest":"~1.5 min","subs":["Cable Triceps Kickback","DB Triceps Kickback"]},{"b":1,"s":"Push","d":3,"e":"Close-Grip Push Up","wu":"1","n":1,"r":"Failure","rest":"~1.5 min","subs":["Incline Close-Grip Push Up","Kneeling Modified Push Up"]},{"b":1,"s":"Push","d":3,"e":"DB Lateral Raise","wu":"1","n":2,"r":"12-15","rest":"~1.5 min","subs":["Cable Lateral Raise","Machine Lateral Raise"]},{"b":1,"s":"Pull","d":4,"e":"1-Arm Half-Kneeling Lat Pulldown","wu":"1","n":1,"r":"10-12","rest":"~1.5 min","subs":["Cable Lat Pullover","1-Arm Lat Pull-In"]},{"b":1,"s":"Pull","d":4,"e":"Weighted Pullup","wu":"2","n":3,"r":"6-8","rest":"~2 min","subs":["Lat Pulldown","Neutral-Grip Pullup"]},{"b":1,"s":"Pull","d":4,"e":"Pendlay Row","wu":"2","n":2,"r":"8-10","rest":"~2 min","subs":["T-Bar Row","Seated Cable Row"]},{"b":1,"s":"Pull","d":4,"e":"Bayesian Cable Curl","wu":"1","n":2,"r":"12-15","rest":"~1.5 min","subs":["DB Incline Curl","DB Curl"]},{"b":1,"s":"Pull","d":4,"e":"Rope Facepull","wu":"1","n":2,"r":"10-12 (dropset)","rest":"~1.5 min","subs":["Reverse Pec Deck","Reverse Cable Flye"]},{"b":1,"s":"Legs","d":5,"e":"Romanian Deadlift","wu":"2","n":2,"r":"10-12","rest":"~2 min","subs":["DB Romanian Deadlift","45\u00b0 Hyperextension"]},{"b":1,"s":"Legs","d":5,"e":"Leg Press","wu":"2","n":3,"r":"10-12","rest":"~2 min","subs":["Goblet Squat","DB Walking Lunge"]},{"b":1,"s":"Legs","d":5,"e":"Leg Extension","wu":"1","n":1,"r":"10-12 (dropset)","rest":"~1.5 min","subs":["DB Step-Up","Goblet Squat"]},{"b":1,"s":"Legs","d":5,"e":"A1: Seated Calf Raise","wu":"1","n":2,"r":"12-15","rest":"0 min","subs":["Standing Calf Raise","Leg Press Toe Press"]},{"b":1,"s":"Legs","d":5,"e":"A2: Cable Crunch","wu":"1","n":2,"r":"12-15","rest":"~1.5 min","subs":["Machine Crunch","Plate-Weighted Crunch"]},{"b":2,"s":"Upper","d":1,"e":"2-Grip Pullup","wu":"1-2","n":2,"r":"8-10","rest":"~2 min","subs":["Machine Pulldown","2-Grip Lat Pulldown"]},{"b":2,"s":"Upper","d":1,"e":"Weighted Dip (Heavy)","wu":"2-3","n":1,"r":"6-8","rest":"~3 min","subs":["Machine Chest Press","Flat DB Press"]},{"b":2,"s":"Upper","d":1,"e":"Weighted Dip (Back off)","wu":"0","n":1,"r":"10-12","rest":"~3 min","subs":["Machine Chest Press","Flat DB Press"]},{"b":2,"s":"Upper","d":1,"e":"Incline Chest-Supported DB Row","wu":"1","n":2,"r":"8-10","rest":"~2 min","subs":["Chest-Supported T-Bar Row","Seated Cable Row"]},{"b":2,"s":"Upper","d":1,"e":"Standing DB Arnold Press","wu":"1","n":2,"r":"8-10","rest":"~2 min","subs":["Machine Shoulder Press","Seated DB Shoulder Press"]},{"b":2,"s":"Upper","d":1,"e":"A1: DB Incline Curl","wu":"1","n":2,"r":"15-20","rest":"0 min","subs":["Cable EZ Curl","EZ Bar Curl"]},{"b":2,"s":"Upper","d":1,"e":"A2: DB French Press","wu":"1","n":2,"r":"15-20","rest":"~1.5 min","subs":["Overhead Cable Triceps Extension","EZ Bar Skull Crusher"]},{"b":2,"s":"Lower","d":2,"e":"Single-Leg Leg Press (Heavy)","wu":"2-3","n":1,"r":"6-8 per leg","rest":"~3 min","subs":["Machine Squat","Hack Squat"]},{"b":2,"s":"Lower","d":2,"e":"Single-Leg Leg Press (Back off)","wu":"0","n":1,"r":"10-12 per leg","rest":"~3 min","subs":["Machine Squat","Hack Squat"]},{"b":2,"s":"Lower","d":2,"e":"Glute-Ham Raise","wu":"1","n":1,"r":"10-12","rest":"~1.5 min","subs":["Nordic Ham Curl","Lying Leg Curl"]},{"b":2,"s":"Lower","d":2,"e":"A1: Roman Chair Crunch","wu":"1","n":2,"r":"12-15","rest":"0 min","subs":["Reverse Crunch","Hanging Leg Raise"]},{"b":2,"s":"Lower","d":2,"e":"A2: Seated Calf Raise","wu":"1","n":2,"r":"12-15","rest":"~1.5 min","subs":["Standing Calf Raise","Leg Press Toe Press"]},{"b":2,"s":"Push","d":3,"e":"Machine Chest Press","wu":"2","n":2,"r":"8-10","rest":"~2 min","subs":["Weighted Dip","Flat DB Press"]},{"b":2,"s":"Push","d":3,"e":"Seated DB Shoulder Press","wu":"2","n":3,"r":"10-12","rest":"~2 min","subs":["Standing DB Arnold Press","Machine Shoulder Press"]},{"b":2,"s":"Push","d":3,"e":"Cable Triceps Kickback","wu":"1","n":2,"r":"12-15 (dropset)","rest":"~1.5 min","subs":["DB Triceps Kickback","Triceps Pressdown"]},{"b":2,"s":"Push","d":3,"e":"Close-Grip Push Up","wu":"1","n":1,"r":"Failure","rest":"~1.5 min","subs":["Incline Close-Grip Push Up","Kneeling Modified Push Up"]},{"b":2,"s":"Push","d":3,"e":"Cable Lateral Raise","wu":"1","n":2,"r":"12-15","rest":"~1.5 min","subs":["Machine Lateral Raise","DB Lateral Raise"]},{"b":2,"s":"Pull","d":4,"e":"1-Arm Half-Kneeling Lat Pulldown","wu":"1","n":1,"r":"10-12","rest":"~1.5 min","subs":["Cable Lat Pullover","1-Arm Lat Pull-In"]},{"b":2,"s":"Pull","d":4,"e":"T-Bar Row","wu":"2","n":2,"r":"10-12","rest":"~2 min","subs":["Seated Cable Row","Pendlay Row"]},{"b":2,"s":"Pull","d":4,"e":"Lat Pulldown","wu":"2","n":3,"r":"8-10 (dropset)","rest":"~2 min","subs":["Neutral-Grip Lat Pulldown","Weighted Pullup"]},{"b":2,"s":"Pull","d":4,"e":"Reverse Pec Deck","wu":"1","n":2,"r":"12-15 (dropset)","rest":"~1.5 min","subs":["Reverse Cable Flye","Rope Facepull"]},{"b":2,"s":"Pull","d":4,"e":"Spider Curl","wu":"1","n":2,"r":"12-15 (dropset)","rest":"~1.5 min","subs":["DB Preacher Curl","Bayesian Cable Curl"]},{"b":2,"s":"Legs","d":5,"e":"DB Bulgarian Split Squat","wu":"2","n":3,"r":"10-12","rest":"~2 min","subs":["Goblet Squat","Leg Press"]},{"b":2,"s":"Legs","d":5,"e":"DB Romanian Deadlift","wu":"2","n":2,"r":"10-12","rest":"~2 min","subs":["Romanian Deadlift","45\u00b0 Hyperextension"]},{"b":2,"s":"Legs","d":5,"e":"Goblet Squat","wu":"1","n":1,"r":"12-15","rest":"~1.5 min","subs":["Leg Extension","Step-Up"]},{"b":2,"s":"Legs","d":5,"e":"A1: Leg Press Toe Press","wu":"1","n":2,"r":"15-20","rest":"0 min","subs":["Standing Calf Raise","Seated Calf Raise"]},{"b":2,"s":"Legs","d":5,"e":"A2: Machine Crunch","wu":"1","n":2,"r":"10-12","rest":"~1.5 min","subs":["Plate-Weighted Crunch","Cable Crunch"]},{"b":3,"s":"Upper","d":1,"e":"Machine Chest Press (Heavy)","wu":"2-3","n":1,"r":"4-6","rest":"~3 min","subs":["Flat DB Press","Weighted Dip"]},{"b":3,"s":"Upper","d":1,"e":"Machine Chest Press (Back off)","wu":"0","n":1,"r":"8-10","rest":"~3 min","subs":["Flat DB Press","Weighted Dip"]},{"b":3,"s":"Upper","d":1,"e":"Machine Pulldown","wu":"2","n":2,"r":"10-12 (dropset)","rest":"~2 min","subs":["2-Grip Lat Pulldown","Weighted Pullup"]},{"b":3,"s":"Upper","d":1,"e":"Cable Shoulder Press","wu":"1","n":2,"r":"12-15 (dropset)","rest":"~2 min","subs":["Machine Shoulder Press","Seated DB Shoulder Press"]},{"b":3,"s":"Upper","d":1,"e":"Helms DB Row","wu":"1","n":2,"r":"10-12","rest":"~2 min","subs":["Chest-Supported T-Bar Row","Machine Row"]},{"b":3,"s":"Upper","d":1,"e":"A1: Overhead Cable Triceps Extension","wu":"1","n":2,"r":"12-15","rest":"0 min","subs":["EZ Bar Skull Crusher","DB French Press"]},{"b":3,"s":"Upper","d":1,"e":"A2: Cable EZ Curl","wu":"1","n":2,"r":"12-15","rest":"~1.5 min","subs":["EZ Bar Curl","DB Curl"]},{"b":3,"s":"Lower","d":2,"e":"Machine Squat (Heavy)","wu":"2-3","n":1,"r":"4-6","rest":"~3 min","subs":["Hack Squat","Leg Press"]},{"b":3,"s":"Lower","d":2,"e":"Machine Squat (Back off)","wu":"0","n":1,"r":"8-10","rest":"~3 min","subs":["Hack Squat","Leg Press"]},{"b":3,"s":"Lower","d":2,"e":"Nordic Ham Curl","wu":"1","n":1,"r":"8-10","rest":"~1.5 min","subs":["Lying Leg Curl","Glute-Ham Raise"]},{"b":3,"s":"Lower","d":2,"e":"A1: Seated Calf Raise","wu":"1","n":2,"r":"10-12","rest":"0 min","subs":["Standing Calf Raise","Leg Press Toe Press"]},{"b":3,"s":"Lower","d":2,"e":"A2: Two-Arms Two-Legs Dead Bug","wu":"1","n":2,"r":"10-12","rest":"~1.5 min","subs":["Reverse Crunch","Roman Chair Crunch"]},{"b":3,"s":"Push","d":3,"e":"Standing DB Arnold Press","wu":"2","n":2,"r":"10-12","rest":"~2 min","subs":["Seated DB Shoulder Press","Machine Shoulder Press"]},{"b":3,"s":"Push","d":3,"e":"Cable Chest Press","wu":"2","n":2,"r":"10-12 (dropset)","rest":"~2 min","subs":["Weighted Dip","Flat DB Press"]},{"b":3,"s":"Push","d":3,"e":"DB Triceps Kickback","wu":"1","n":2,"r":"10-12 (dropset)","rest":"~1.5 min","subs":["Triceps Pressdown","Cable Triceps Kickback"]},{"b":3,"s":"Push","d":3,"e":"Close-Grip Push Up","wu":"1","n":1,"r":"Failure","rest":"~1.5 min","subs":["Incline Close-Grip Push Up","Kneeling Modified Push Up"]},{"b":3,"s":"Push","d":3,"e":"Machine Lateral Raise","wu":"1","n":2,"r":"10-12","rest":"~1.5 min","subs":["DB Lateral Raise","Cable Lateral Raise"]},{"b":3,"s":"Pull","d":4,"e":"1-Arm Half-Kneeling Lat Pulldown","wu":"1","n":1,"r":"10-12","rest":"~1.5 min","subs":["Cable Lat Pullover","1-Arm Lat Pull-In"]},{"b":3,"s":"Pull","d":4,"e":"Neutral-Grip Lat Pulldown","wu":"2","n":3,"r":"8-10 (dropset)","rest":"~2 min","subs":["Weighted Pullup","Lat Pulldown"]},{"b":3,"s":"Pull","d":4,"e":"Meadows Row","wu":"2","n":2,"r":"10-12","rest":"~2 min","subs":["Single-Arm DB Row","Pendlay Row"]},{"b":3,"s":"Pull","d":4,"e":"Inverse Zottman Curl","wu":"1","n":2,"r":"10-12 (dropset)","rest":"~1.5 min","subs":["Hammer Curl","DB Curl"]},{"b":3,"s":"Pull","d":4,"e":"Bent-Over Reverse DB Flye","wu":"1","n":2,"r":"15-20","rest":"~1.5 min","subs":["Reverse Cable Flye","Rope Facepull"]},{"b":3,"s":"Legs","d":5,"e":"Romanian Deadlift","wu":"2","n":2,"r":"10-12","rest":"~2 min","subs":["DB Romanian Deadlift","45\u00b0 Hyperextension"]},{"b":3,"s":"Legs","d":5,"e":"DB Walking Lunge","wu":"2","n":3,"r":"8-10","rest":"~2 min","subs":["DB Step-Up","DB Bulgarian Split Squat"]},{"b":3,"s":"Legs","d":5,"e":"Leg Extension","wu":"1","n":1,"r":"12-15 (dropset)","rest":"~1.5 min","subs":["Goblet Squat","DB Step-Up"]},{"b":3,"s":"Legs","d":5,"e":"A1: Standing Calf Raise","wu":"1","n":2,"r":"15-20","rest":"0 min","subs":["Seated Calf Raise","Leg Press Toe Press"]},{"b":3,"s":"Legs","d":5,"e":"A2: Plate-Weighted Crunch","wu":"1","n":2,"r":"12-15","rest":"~1.5 min","subs":["Cable Crunch","Machine Crunch"]}];
 const SEED=[{"w":1,"s":"Upper","e":"Flat DB Press (Heavy)","date":"2026-09-18","wu":[],"sets":[{"l":15,"r":9}],"note":"Warm-up: 12.5kg x10 x2","ts":0},{"w":1,"s":"Upper","e":"Flat DB Press (Back off)","date":"2026-09-18","wu":[],"sets":[{"l":12.5,"r":8}],"note":"","ts":0},{"w":1,"s":"Upper","e":"2-Grip Lat Pulldown","date":"2026-09-18","wu":[],"sets":[{"l":32.5,"r":12},{"l":35,"r":9}],"note":"Both sets wide grip (didn't alternate to underhand)","ts":0},{"w":1,"s":"Upper","e":"Seated DB Shoulder Press","date":"2026-09-18","wu":[],"sets":[{"l":12.5,"r":9},{"l":10,"r":8}],"note":"","ts":0},{"w":1,"s":"Upper","e":"Seated Cable Row","date":"2026-09-18","wu":[],"sets":[{"l":40,"r":10},{"l":40,"r":9},{"l":20,"r":11}],"note":"Set 3 = dropset right after set 2 (20kg drop from 40kg)","ts":0},{"w":1,"s":"Upper","e":"A1: EZ Bar Skull Crusher","date":"2026-09-18","wu":[],"sets":[{"l":1.25,"r":12}],"note":"Load = added kg/side (EZ bar total weight unconfirmed). Stopped after 1 working round - fatigued.","ts":0},{"w":1,"s":"Upper","e":"A2: EZ Bar Curl","date":"2026-09-18","wu":[],"sets":[{"l":1.25,"r":12}],"note":"Load = added kg/side (EZ bar total weight unconfirmed). Stopped after 1 working round - fatigued.","ts":0},{"w":1,"s":"Lower","e":"Hack Squat (Heavy)","date":"","wu":[],"sets":[],"note":"Skipped Week 1 Lower session - went straight to Push","ts":0},{"w":1,"s":"Push","e":"Machine Shoulder Press","date":"2026-09-21","wu":[{"l":20,"r":10},{"l":20,"r":10}],"sets":[{"l":15,"r":10},{"l":20,"r":5},{"l":15,"r":9}],"note":"","ts":0},{"w":1,"s":"Push","e":"Cable Chest Press","date":"2026-09-21","wu":[{"l":16,"r":12}],"sets":[{"l":15,"r":8},{"l":15,"r":9},{"l":10,"r":7}],"note":"Set 3 = dropset right after set 2 (10kg drop from 15kg)","ts":0},{"w":1,"s":"Push","e":"Triceps Pressdown","date":"2026-09-21","wu":[{"l":20,"r":15}],"sets":[{"l":30,"r":12},{"l":20,"r":3}],"note":"Set 2: hit full fatigue, only 3-4 reps possible even at 20kg. Skipped dropset.","ts":0},{"w":1,"s":"Push","e":"Close-Grip Push Up","date":"2026-09-21","wu":[],"sets":[],"note":"Skipped - full fatigue after triceps pressdown","ts":0},{"w":1,"s":"Push","e":"DB Lateral Raise","date":"2026-09-21","wu":[],"sets":[{"l":7.5,"r":10},{"l":5,"r":12}],"note":"","ts":0},{"w":2,"s":"Upper","e":"Flat DB Press (Heavy)","date":"2026-11-16","wu":[{"l":12.5,"r":6},{"l":12.5,"r":6},{"l":12.5,"r":6}],"sets":[{"l":17.5,"r":6}],"note":"Returned after ~1 month gap. Warm-ups: 12.5kg x6 x3 sets (unusually high warm-up volume to ease back in). Working weight ended up above pre-gap level.","ts":0},{"w":2,"s":"Upper","e":"Flat DB Press (Back off)","date":"2026-11-16","wu":[],"sets":[{"l":12.5,"r":7}],"note":"Felt easy at this weight - room to go heavier next time.","ts":0},{"w":2,"s":"Upper","e":"2-Grip Lat Pulldown","date":"2026-11-16","wu":[{"l":16.5,"r":12},{"l":30,"r":10}],"sets":[{"l":35,"r":10},{"l":30,"r":10}],"note":"Warm-ups: 16.5kg x12, 30kg x10. Dropped weight on set 2 to hit clean reps after set 1 at 35kg.","ts":0},{"w":2,"s":"Upper","e":"Seated DB Shoulder Press","date":"2026-11-16","wu":[{"l":10,"r":10}],"sets":[{"l":12.5,"r":9},{"l":12.5,"r":9}],"note":"Warm-up: 10kg x10.","ts":0},{"w":2,"s":"Upper","e":"Seated Cable Row","date":"2026-11-16","wu":[],"sets":[],"note":"Skipped this session.","ts":0},{"w":2,"s":"Upper","e":"A1: EZ Bar Skull Crusher","date":"2026-11-16","wu":[],"sets":[{"l":2.5,"r":10},{"l":2.5,"r":10}],"note":"Load = added kg/side on EZ bar (bar weight unconfirmed), 2 working sets x10 reps.","ts":0},{"w":2,"s":"Upper","e":"A2: EZ Bar Curl","date":"2026-11-16","wu":[],"sets":[{"l":2.5,"r":10},{"l":2.5,"r":10}],"note":"Load = added kg/side on EZ bar (bar weight unconfirmed), 2 working sets x10 reps.","ts":0},{"w":2,"s":"Lower","e":"Hack Squat (Heavy)","date":"2026-11-19","wu":[{"l":50,"r":7},{"l":80,"r":7},{"l":100,"r":7}],"sets":[{"l":140,"r":7}],"note":"Substituted Leg Press for Hack Squat (no hack squat machine). Warm-ups: 50kg x7, 80kg x7, 100kg x7. First working attempt 120kg x7 felt too light, so added a heavier working set at 140kg x7 (recorded here as the true heavy set).","ts":0},{"w":2,"s":"Lower","e":"Hack Squat (Back off)","date":"2026-11-19","wu":[],"sets":[{"l":100,"r":10}],"note":"Leg Press back-off set.","ts":0},{"w":2,"s":"Lower","e":"Seated Hamstring Curl","date":"2026-11-19","wu":[],"sets":[],"note":"Gym has no seated hamstring curl machine - skipped again. Need to pick a substitute (lying leg curl / single-leg cable curl / Nordic curl) and commit to it next Lower day.","ts":0},{"w":2,"s":"Lower","e":"A1: Standing Calf Raise","date":"2026-11-19","wu":[{"l":25,"r":11}],"sets":[{"l":40,"r":12},{"l":40,"r":9}],"note":"Substituted Seated Calf Raise for Standing Calf Raise. Warm-up: 25kg x11. Set 2 dropped to 9 reps at same weight (fatigue).","ts":0},{"w":2,"s":"Lower","e":"A2: Hanging Leg Raise","date":"2026-11-19","wu":[],"sets":[],"note":"Completed between calf raise sets (bodyweight, reps not tracked). Bonus after session: 15 min incline treadmill walk (14% incline, speed 3).","ts":0},{"w":2,"s":"Push","e":"Machine Shoulder Press","date":"2026-11-21","wu":[{"l":20,"r":10},{"l":20,"r":10}],"sets":[{"l":30,"r":10},{"l":40,"r":10},{"l":40,"r":7}],"note":"Warm-ups: 20kg x10 x2.","ts":0},{"w":2,"s":"Push","e":"Cable Chest Press","date":"2026-11-21","wu":[{"l":16,"r":12}],"sets":[{"l":25,"r":5},{"l":20,"r":6},{"l":16,"r":7}],"note":"25kg was too heavy for target reps - turned into an unplanned 2-stage dropset (20kg then 16kg). This was the only working set done (no separate second set).","ts":0},{"w":2,"s":"Push","e":"Triceps Pressdown","date":"2026-11-21","wu":[{"l":20,"r":15}],"sets":[{"l":30,"r":12},{"l":16,"r":10},{"l":30,"r":12}],"note":"Warm-up: 20kg x15. Set 1 (30kg x12) followed immediately by a dropset to 16kg x10, then a second full working set at 30kg x12.","ts":0},{"w":2,"s":"Push","e":"Close-Grip Push Up","date":"2026-11-21","wu":[],"sets":[],"note":"Skipped this session.","ts":0},{"w":2,"s":"Push","e":"DB Lateral Raise","date":"2026-11-21","wu":[],"sets":[{"l":7.5,"r":10},{"l":7.5,"r":10}],"note":"Load = kg per side.","ts":0},{"w":2,"s":"Pull","e":"1-Arm Half-Kneeling Lat Pulldown","date":"2026-11-25","wu":[{"l":16,"r":10}],"sets":[{"l":30,"r":10}],"note":"Warm-up: 16kg x10.","ts":0},{"w":2,"s":"Pull","e":"Weighted Pullup","date":"2026-11-25","wu":[{"l":25,"r":10}],"sets":[{"l":40,"r":6},{"l":35,"r":10},{"l":35,"r":10}],"note":"Substituted close/neutral-grip Lat Pulldown for Weighted Pullup (never done a pull-up). Warm-up: 25kg x10. Set 1 at 40kg maxed out at 6 reps, dropped to 35kg for sets 2-3 to hold reps.","ts":0},{"w":2,"s":"Pull","e":"Pendlay Row","date":"2026-11-25","wu":[{"l":0,"r":10},{"l":0,"r":10}],"sets":[{"l":10,"r":10},{"l":10,"r":10}],"note":"Load = added weight on Olympic bar, total 10kg (5kg/side); bar's own weight unconfirmed. Warm-ups: Olympic bar only x10 x2 sets.","ts":0},{"w":2,"s":"Pull","e":"Bayesian Cable Curl","date":"2026-11-25","wu":[{"l":12,"r":10}],"sets":[{"l":8,"r":11},{"l":8,"r":11}],"note":"Warm-up: 12kg x10. Dropped from warm-up weight for working sets - stretched bottom position makes this harder than it looks.","ts":0},{"w":2,"s":"Pull","e":"Rope Facepull","date":"2026-11-25","wu":[{"l":16,"r":10}],"sets":[{"l":25,"r":10}],"note":"Warm-up: 16kg x10 (easy). Only 1 working set reported (25kg x10) - second working set with dropset not completed/logged.","ts":0},{"w":2,"s":"Legs","e":"Romanian Deadlift","date":"2026-12-07","wu":[{"l":40,"r":12},{"l":40,"r":10}],"sets":[{"l":50,"r":6}],"note":"First time doing this program's RDL. First working set (50kg) too heavy for 10-12 target (only hit 6). Ended session here after a long gap away from training - skipped the second working set. Try 35-40kg next time.","ts":0},{"w":2,"s":"Legs","e":"Leg Press","date":"2026-12-07","wu":[{"l":70,"r":12},{"l":90,"r":12}],"sets":[{"l":140,"r":10},{"l":160,"r":10},{"l":170,"r":11}],"note":"Strong session - weight increased every set while holding reps.","ts":0},{"w":2,"s":"Legs","e":"Leg Extension","date":"2026-12-07","wu":[{"l":18,"r":12}],"sets":[{"l":18,"r":10},{"l":14,"r":6}],"note":"Working set at 18kg x10, dropset to 14kg x6.","ts":0},{"w":2,"s":"Legs","e":"A1: Seated Calf Raise","date":"2026-12-07","wu":[{"l":30,"r":10}],"sets":[{"l":35,"r":10}],"note":"Trained to exhaustion; only one working set weight/rep pair reported.","ts":0},{"w":2,"s":"Legs","e":"A2: Cable Crunch","date":"2026-12-07","wu":[{"l":18.1,"r":12}],"sets":[{"l":22.5,"r":12},{"l":24.9,"r":12}],"note":"","ts":0},{"w":3,"s":"Upper","e":"Flat DB Press (Heavy)","date":"2026-12-10","wu":[{"l":12.5,"r":6},{"l":12.5,"r":6}],"sets":[{"l":17.5,"r":6}],"note":"","ts":0},{"w":3,"s":"Upper","e":"Flat DB Press (Back off)","date":"2026-12-10","wu":[],"sets":[{"l":12.5,"r":10}],"note":"","ts":0},{"w":3,"s":"Upper","e":"2-Grip Lat Pulldown","date":"2026-12-10","wu":[{"l":29,"r":10},{"l":29,"r":10}],"sets":[{"l":43,"r":10},{"l":43,"r":10}],"note":"","ts":0},{"w":3,"s":"Upper","e":"Seated DB Shoulder Press","date":"2026-12-10","wu":[{"l":10,"r":10}],"sets":[{"l":12.5,"r":10},{"l":12.5,"r":8}],"note":"","ts":0},{"w":3,"s":"Upper","e":"Seated Cable Row","date":"2026-12-10","wu":[{"l":23,"r":10}],"sets":[{"l":29,"r":10},{"l":43,"r":10},{"l":23,"r":10}],"note":"Set 3 is the drop set (23 kg x10).","ts":0},{"w":3,"s":"Upper","e":"A1: EZ Bar Skull Crusher","date":"2026-12-10","wu":[{"l":1.25,"r":12}],"sets":[{"l":2.5,"r":12},{"l":3.75,"r":12}],"note":"EZ bar + plates per side. Reported as one combined set of numbers for the superset.","ts":0},{"w":3,"s":"Upper","e":"A2: EZ Bar Curl","date":"2026-12-10","wu":[{"l":1.25,"r":12}],"sets":[{"l":2.5,"r":12},{"l":3.75,"r":12}],"note":"EZ bar + plates per side. Reported as one combined set of numbers for the superset.","ts":0}];
-const SESSIONS=['Upper','Lower','Push','Pull','Legs'];
-const WEEKS=12,WEEKS_PER_BLOCK=4,BLOCKS=3,MAX_WARMUPS=4,MAX_SETS=5,UNIT='kg';
+const DEFAULT_PLAN_NAME='Essentials 5x',WEEKS_PER_BLOCK=4,MAX_BLOCKS=6,MAX_WARMUPS=4,MAX_SETS=5,UNIT='kg',PLAN_KEY='e5-plan-v1';
+/* The active plan. Everything below reads these, so an edited or imported plan works everywhere. */
+let T=DEFAULT_T,SESSIONS=[],BLOCKS=3,WEEKS=12,planName=DEFAULT_PLAN_NAME,planCustom=false;
+function applyPlan(list,name,custom){
+ T=list;planName=name||DEFAULT_PLAN_NAME;planCustom=!!custom;
+ const order=new Map();for(const t of [...list].sort((a,b)=>a.d-b.d))if(!order.has(t.s))order.set(t.s,order.size);
+ SESSIONS=[...order.keys()];
+ BLOCKS=Math.max(1,...list.map(t=>t.b));WEEKS=BLOCKS*WEEKS_PER_BLOCK;
+}
+/* Check and tidy a plan (from the editor, a saved plan or an imported file). Throws a readable error. */
+function normPlan(rows){
+ if(!Array.isArray(rows)||!rows.length)throw new Error('the plan has no exercises');
+ if(rows.length>400)throw new Error('the plan has more than 400 exercises');
+ const str=(v,max)=>String(v??'').trim().slice(0,max);
+ const order=new Map(),seen=new Set();
+ const out=rows.map((x,i)=>{
+  const row='row '+(i+1);
+  const b=Number(x.b),sess=str(x.s,24),e=str(x.e,80);
+  if(!Number.isInteger(b)||b<1||b>MAX_BLOCKS)throw new Error(`${row}: block must be a whole number from 1 to ${MAX_BLOCKS}`);
+  if(!sess)throw new Error(`${row}: session is empty`);
+  if(!e)throw new Error(`${row}: exercise is empty`);
+  const key=(b+'|'+sess+'|'+e).toLowerCase();if(seen.has(key))throw new Error(`${row}: "${e}" is listed twice in Block ${b} ${sess}`);seen.add(key);
+  if(!order.has(sess))order.set(sess,order.size+1);
+  const n=Math.round(Number(x.n));
+  const subs=(Array.isArray(x.subs)?x.subs:String(x.subs??'').split(/[|;\n]/)).map(v=>str(v,80)).filter(Boolean).slice(0,8);
+  return{b,s:sess,d:order.get(sess),e,wu:str(x.wu,10)||'0',n:Number.isFinite(n)?Math.min(MAX_SETS,Math.max(1,n)):2,r:str(x.r,30)||'8-12',rpe:str(x.rpe,12),rest:str(x.rest,20)||'~2 min',subs};
+ });
+ if(order.size>7)throw new Error('a plan can have at most 7 sessions per week');
+ return out;
+}
+function loadPlan(){
+ try{const j=JSON.parse(localStorage.getItem(PLAN_KEY)||'null');if(j)return applyPlan(normPlan(j.rows),j.name,true)}catch{}
+ applyPlan(DEFAULT_T,DEFAULT_PLAN_NAME,false);
+}
+function savePlan(){
+ try{planCustom?localStorage.setItem(PLAN_KEY,JSON.stringify({name:planName,rows:T})):localStorage.removeItem(PLAN_KEY);return true}catch{return false}
+}
 const STORE_KEY='e5-entries-v1',META_KEY='e5-meta-v1',PREV_KEY='e5-entries-before-restore',BACKUP_NUDGE_DAYS=14,MS_PER_DAY=86400000;
 const REST_BONUS_S=30,DEFAULT_REST_S=120;
 const $=s=>document.getElementById(s);
@@ -231,8 +329,19 @@ const topOf=e=>{const l=(e?.sets||[]).map(x=>x.l).filter(x=>x!=null);return l.le
 const volOf=e=>(e?.sets||[]).reduce((a,x)=>a+(x.l||0)*(x.r||0),0);
 const hasData=e=>e&&((e.sets||[]).some(x=>x.l!=null||x.r!=null)||(e.wu||[]).some(x=>x.l!=null||x.r!=null)||(e.note||'').trim());
 const get=(w,s,e)=>entries.get(idOf(w,s,e));
-const prevOf=(w,s,e)=>{for(let k=w-1;k>=1;k--){const p=get(k,s,e);if(p&&topOf(p)!=null)return{w:k,e:p}}return null};
-const bestBefore=(w,s,e)=>{let b=null;for(let k=1;k<w;k++){const t=topOf(get(k,s,e));if(t!=null&&(b==null||t>b))b=t}return b};
+/* What was actually done: the swap if one was picked, else the planned exercise. */
+const doneAs=e=>e?.sub||e?.e;
+const prefixOf=name=>(String(name).match(/^[A-Z]\d+: /)||[''])[0];
+const titleOf=(planned,sub)=>sub?prefixOf(planned)+sub:planned;
+/* Comparisons only look at earlier weeks where the same exercise was done. */
+const prevOf=(w,s,e,name=e)=>{for(let k=w-1;k>=1;k--){const p=get(k,s,e);if(p&&doneAs(p)===name&&topOf(p)!=null)return{w:k,e:p}}return null};
+const bestBefore=(w,s,e,name=e)=>{let b=null;for(let k=1;k<w;k++){const p=get(k,s,e);if(!p||doneAs(p)!==name)continue;const t=topOf(p);if(t!=null&&(b==null||t>b))b=t}return b};
+/* Swap choice for a slot: this week's, else the latest earlier week's (so a swap carries forward). '' = as planned. */
+function swapFor(w,s,e){
+ for(let k=w;k>=1;k--){const id=idOf(k,s,e),x=entries.get(id);if(typeof x?.sub==='string')return x.sub;const m=meta.swaps?.[id];if(typeof m==='string')return m}
+ return '';
+}
+const rowCount=(id,kind,dflt)=>{const n=meta.rows?.[id]?.[kind];return Number.isInteger(n)?n:dflt};
 const sessionDone=(w,s)=>tplFor(w,s).some(t=>hasData(get(w,s,t.e)));
 const setsTxt=arr=>(arr||[]).filter(x=>x.l!=null||x.r!=null).map(x=>fmtN(x.l)+'×'+(x.r??'–')).join(' · ');
 
@@ -252,6 +361,8 @@ function header(){
  const total=WEEKS*SESSIONS.length;let done=0;
  for(let w=1;w<=WEEKS;w++)for(const s of SESSIONS)if(sessionDone(w,s))done++;
  const n=nextSession();
+ $('ptitle').textContent=planName;
+ const who=(meta.profile?.name||'').trim();$('hello').hidden=!who;$('hello').textContent=who?'Hi, '+who:'';
  $('sub').textContent=n.complete?'Program complete — nice work':`Up next: Week ${n.w} ${n.s} · Block ${blockOf(n.w)} of ${BLOCKS}`;
  $('pbar').style.width=(done/total*100)+'%';
  $('pbarw').setAttribute('aria-valuemax',total);$('pbarw').setAttribute('aria-valuenow',done);
@@ -261,6 +372,7 @@ function header(){
 /* ---------- Log ---------- */
 function chips(){
  $('weeks').innerHTML=Array.from({length:WEEKS},(_,i)=>i+1).map(w=>`<button data-w="${w}" aria-pressed="${w===cur.w}" class="${SESSIONS.some(s=>sessionDone(w,s))?'done':''}">${w}</button>`).join('');
+ $('sessions').style.gridTemplateColumns=`repeat(${SESSIONS.length},minmax(0,1fr))`;$('sessions').classList.toggle('many',SESSIONS.length>5);
  $('sessions').innerHTML=SESSIONS.map(s=>`<button data-s="${s}" aria-pressed="${s===cur.s}" class="${sessionDone(cur.w,s)?'done':''}">${s}</button>`).join('');
 }
 function markChips(){
@@ -275,34 +387,54 @@ function sessStats(){
  $('sstats').innerHTML=`<div><b>${done}/${list.length}</b><span>exercises</span></div><div><b>${sets}</b><span>working sets</span></div><div><b>${Math.round(vol).toLocaleString()} ${UNIT}</b><span>volume${ch==null?'':` · <span class="${ch>=0?'up':'down'}">${ch>=0?'+':''}${ch}% vs last wk</span>`}</span></div>`;
 }
 function rowHtml(kind,x,i){
- const lab=kind==='wu'?'Warm-up '+(i+1):'Set '+(i+1);
- return `<span class="t ${kind==='wu'?'w':''}">${lab}</span><input class="${kind}" data-k="${kind}" data-i="${i}" data-f="l" inputmode="decimal" placeholder="${UNIT}" value="${x.l??''}" aria-label="${lab} load"><input class="${kind}" data-k="${kind}" data-i="${i}" data-f="r" inputmode="numeric" placeholder="reps" value="${x.r??''}" aria-label="${lab} reps">`;
+ const lab=kind==='wu'?'Warm-up '+(i+1):'Working set '+(i+1);
+ return `<div class="row" data-row="${i}"><span class="t ${kind==='wu'?'w':''}">${lab}</span><input class="${kind}" data-k="${kind}" data-i="${i}" data-f="l" inputmode="decimal" placeholder="${UNIT}" value="${x.l??''}" aria-label="${lab} load"><input class="${kind}" data-k="${kind}" data-i="${i}" data-f="r" inputmode="numeric" placeholder="reps" value="${x.r??''}" aria-label="${lab} reps"></div>`;
 }
 const rowsHtml=(kind,arr,count)=>Array.from({length:Math.max(count,arr.length)},(_,i)=>rowHtml(kind,arr[i]||{},i)).join('');
+function swapOptions(t,sub){
+ const custom=new Set();for(const x of entries.values())if(x.s===cur.s&&x.e===t.e&&x.sub&&!t.subs.includes(x.sub))custom.add(x.sub);
+ if(sub&&!t.subs.includes(sub))custom.add(sub);
+ const opt=(v,label)=>`<option value="${esc(v)}"${v===sub?' selected':''}>${esc(label)}</option>`;
+ return opt('',t.e.replace(/^[A-Z]\d+: /,'')+' (planned)')+t.subs.map(x=>opt(x,x)).join('')+[...custom].map(x=>opt(x,x)).join('')+'<option value="__other">Other…</option>';
+}
 function cardHtml(t){
- const e=get(cur.w,cur.s,t.e)||{};const drop=/dropset/i.test(t.r);
- return `<article class="ex" data-e="${esc(t.e)}">
- <h3>${esc(t.e)}</h3>
- <p class="meta"><span class="nw">${t.n} working set${t.n>1?'s':''} × ${esc(t.r)} reps</span> · <span class="nw">rest ${esc(t.rest)}</span> · <span class="nw">${esc(t.wu)} warm-up${t.wu==='1'?'':'s'}</span></p>
+ const id=idOf(cur.w,cur.s,t.e),e=get(cur.w,cur.s,t.e)||{};const drop=/dropset/i.test(t.r);
+ const sub=swapFor(cur.w,cur.s,t.e);
+ const nwu=rowCount(id,'wu',parseCount(t.wu)),nsets=rowCount(id,'sets',t.n+(drop?1:0));
+ return `<article class="ex" data-e="${esc(t.e)}" data-sub="${esc(sub)}">
+ <h3 data-title>${esc(titleOf(t.e,sub))}</h3>
+ <p class="for" data-for${sub?'':' hidden'}>Swap for ${esc(t.e)}</p>
+ <label class="swap">Doing<select data-swap aria-label="Exercise done">${swapOptions(t,sub)}</select></label>
+ <p class="meta"><span class="nw">${t.n} working set${t.n>1?'s':''} × ${esc(t.r)} reps${t.rpe?` @ RPE ${esc(t.rpe)}`:''}</span> · <span class="nw">rest ${esc(t.rest)}</span> · <span class="nw">${esc(t.wu)} warm-up${t.wu==='1'?'':'s'}</span></p>
  <p class="last" data-last></p>
- <div class="rows" data-rows="wu"><span class="h"></span><span class="h">Load (${UNIT})</span><span class="h">Reps</span>${rowsHtml('wu',e.wu||[],parseCount(t.wu))}</div>
- <div class="rows" data-rows="sets" style="margin-top:6px">${rowsHtml('sets',e.sets||[],t.n+(drop?1:0))}</div>
+ <div class="rows" data-rows="wu"><span class="h"></span><span class="h">Load (${UNIT})</span><span class="h">Reps</span>${rowsHtml('wu',e.wu||[],nwu)}</div>
+ <div class="rows" data-rows="sets" style="margin-top:6px">${rowsHtml('sets',e.sets||[],nsets)}</div>
  <div class="calc" data-calc></div>
- <div class="acts">${restSecs(t.rest)>0?`<button class="rest" data-rest="${restSecs(t.rest)}">Start rest · ${esc(t.rest.replace('~',''))}</button>`:'<span class="meta">Superset — go straight to the next exercise</span>'}<button data-add="wu">+ warm-up</button><button data-add="sets">+ set</button></div>
- <textarea data-note placeholder="Notes${t.subs.length?' · swaps: '+esc(t.subs.join(', ')):''}">${esc(e.note||'')}</textarea>
+ <div class="acts">${restSecs(t.rest)>0?`<button class="rest" data-rest="${restSecs(t.rest)}">Start rest · ${esc(t.rest.replace('~',''))}</button>`:'<span class="meta">Superset — go straight to the next exercise</span>'}</div>
+ <div class="acts">${stepsHtml('wu','Warm-ups','warm-up')}${stepsHtml('sets','Working sets','working set')}</div>
+ <textarea data-note placeholder="Notes">${esc(e.note||'')}</textarea>
  </article>`;
 }
 function readCard(card,t){
  const pick=k=>{const out=[];card.querySelectorAll(`input[data-k="${k}"][data-f="l"]`).forEach(inp=>{const r=card.querySelector(`input[data-k="${k}"][data-i="${inp.dataset.i}"][data-f="r"]`);const l=num(inp.value),rr=reps(r.value);if(l!=null||rr!=null)out.push({l,r:rr})});return out};
- return{w:cur.w,s:cur.s,e:t.e,wu:pick('wu'),sets:pick('sets'),note:card.querySelector('[data-note]').value};
+ return{w:cur.w,s:cur.s,e:t.e,sub:card.dataset.sub||'',wu:pick('wu'),sets:pick('sets'),note:card.querySelector('[data-note]').value};
 }
 function calcFor(card,t){
- const e=readCard(card,t);const p=prevOf(cur.w,cur.s,t.e);const top=topOf(e);const best=bestBefore(cur.w,cur.s,t.e);
+ const e=readCard(card,t),name=doneAs(e);const p=prevOf(cur.w,cur.s,t.e,name);const top=topOf(e);const best=bestBefore(cur.w,cur.s,t.e,name);
+ updateSteps(card);
  card.querySelector('[data-last]').innerHTML=p?`Last time (Wk ${p.w}): <b>${esc(setsTxt(p.e.sets))}</b>`:'<span class="meta">No earlier week logged for this exercise</span>';
  let ch='';
  if(top!=null&&p){const d=top-topOf(p.e);ch=d>0?`<span class="up">▲ +${fmtN(d)} ${UNIT}</span>`:d<0?`<span class="down">▼ ${fmtN(d)} ${UNIT}</span>`:'<span>= same load</span>'}
  const pr=top!=null&&best!=null&&top>best?'<span class="pr">New best</span>':'';
  card.querySelector('[data-calc]').innerHTML=`<span>Top load <b>${fmtN(top)}</b> ${top==null?'':UNIT}</span>${ch}${pr}`;
+}
+const stepsHtml=(k,label,one)=>`<span class="steps" data-steps="${k}"><span>${label}</span><button data-step="${k}" data-d="-1" aria-label="Remove a ${one}">−</button><button data-step="${k}" data-d="1" aria-label="Add a ${one}">+</button></span>`;
+function updateSteps(card){
+ for(const k of ['wu','sets']){
+  const n=card.querySelectorAll(`[data-rows="${k}"] .row`).length;
+  card.querySelector(`[data-step="${k}"][data-d="-1"]`).disabled=n<=(k==='wu'?0:1);
+  card.querySelector(`[data-step="${k}"][data-d="1"]`).disabled=n>=(k==='wu'?MAX_WARMUPS:MAX_SETS);
+ }
 }
 function renderLog(){
  chips();
@@ -331,12 +463,42 @@ $('sessions').addEventListener('click',ev=>{const b=ev.target.closest('button');
 $('cards').addEventListener('input',ev=>{const c=ev.target.closest('.ex');if(c)saveCard(c)});
 $('cards').addEventListener('click',ev=>{
  const r=ev.target.closest('[data-rest]');
- if(r){startRest(+r.dataset.rest,r.closest('.ex').dataset.e);return}
- const b=ev.target.closest('[data-add]');if(!b)return;const c=b.closest('.ex'),k=b.dataset.add;
- const box=c.querySelector(`[data-rows="${k}"]`);const n=box.querySelectorAll('input[data-f="l"]').length;
- if(n>=(k==='wu'?MAX_WARMUPS:MAX_SETS))return;
- box.insertAdjacentHTML('beforeend',rowHtml(k,{},n));
- box.querySelector(`input[data-i="${n}"]`).focus();
+ if(r){const c=r.closest('.ex');startRest(+r.dataset.rest,c.querySelector('[data-title]').textContent);return}
+ const b=ev.target.closest('[data-step]');if(!b||b.disabled)return;
+ const c=b.closest('.ex'),k=b.dataset.step,up=b.dataset.d==='1';
+ const box=c.querySelector(`[data-rows="${k}"]`);const rows=box.querySelectorAll('.row');const n=rows.length;
+ const name=k==='wu'?'Warm-up':'Working set';
+ if(up){
+  if(n>=(k==='wu'?MAX_WARMUPS:MAX_SETS))return;
+  box.insertAdjacentHTML('beforeend',rowHtml(k,{},n));
+  box.querySelector(`input[data-i="${n}"]`).focus();
+ }else{
+  if(n<=(k==='wu'?0:1))return;
+  const last=rows[n-1],vals=[...last.querySelectorAll('input')].map(i=>i.value.trim());
+  if(vals.some(Boolean)&&!confirm(`Remove ${name} ${n} (${vals[0]||'–'} ${UNIT} × ${vals[1]||'–'})?`))return;
+  last.remove();
+ }
+ const id=idOf(cur.w,cur.s,c.dataset.e);
+ meta.rows??={};meta.rows[id]={...meta.rows[id],[k]:up?n+1:n-1};
+ saveCard(c);
+});
+$('cards').addEventListener('change',ev=>{
+ const sel=ev.target.closest('[data-swap]');if(!sel)return;
+ const c=sel.closest('.ex'),t=tplFor(cur.w,cur.s).find(x=>x.e===c.dataset.e);if(!t)return;
+ let v=sel.value;
+ if(v==='__other'){
+  const typed=(prompt('What exercise did you do instead of '+t.e+'?',c.dataset.sub||'')||'').trim().slice(0,60);
+  if(!typed){sel.value=c.dataset.sub||'';return}
+  v=typed;
+  if(![...sel.options].some(o=>o.value===v))sel.querySelector('option[value="__other"]').insertAdjacentHTML('beforebegin',`<option value="${esc(v)}">${esc(v)}</option>`);
+  sel.value=v;
+ }
+ c.dataset.sub=v;
+ c.querySelector('[data-title]').textContent=titleOf(t.e,v);
+ c.querySelector('[data-for]').hidden=!v;
+ const id=idOf(cur.w,cur.s,t.e);
+ meta.swaps??={};meta.swaps[id]=v;
+ saveCard(c);
 });
 $('sdate').addEventListener('change',()=>{
  const d=$('sdate').value;$('sdatehint').hidden=!!d;if(!ISO_DATE.test(d))return;
@@ -381,7 +543,7 @@ let pBlock=1,pSel=null;
 function renderProgress(){
  let sessions=0,sets=0,prs=0,vol=0;
  for(let w=1;w<=WEEKS;w++)for(const s of SESSIONS)if(sessionDone(w,s))sessions++;
- for(const e of entries.values()){sets+=(e.sets||[]).filter(x=>x.l!=null&&x.r!=null).length;vol+=volOf(e);const b=bestBefore(e.w,e.s,e.e),t=topOf(e);if(t!=null&&b!=null&&t>b)prs++}
+ for(const e of entries.values()){sets+=(e.sets||[]).filter(x=>x.l!=null&&x.r!=null).length;vol+=volOf(e);const b=bestBefore(e.w,e.s,e.e,doneAs(e)),t=topOf(e);if(t!=null&&b!=null&&t>b)prs++}
  $('kpi').innerHTML=`<div><b>${sessions}</b><span>sessions</span></div><div><b>${sets}</b><span>working sets</span></div><div><b>${prs}</b><span>new bests</span></div><div><b>${(vol/1000).toFixed(1)} t</b><span>total lifted</span></div>`;
  $('blocks').innerHTML=Array.from({length:BLOCKS},(_,i)=>i+1).map(b=>`<button data-b="${b}" aria-pressed="${b===pBlock}">Block ${b} · Wk ${(b-1)*WEEKS_PER_BLOCK+1}–${b*WEEKS_PER_BLOCK}</button>`).join('');
  const ths=document.querySelectorAll('thead th');for(let i=0;i<WEEKS_PER_BLOCK;i++)ths[i+1].innerHTML='<span class="wkp">Wk </span>'+((pBlock-1)*WEEKS_PER_BLOCK+i+1);
@@ -402,7 +564,7 @@ function renderDetail(){
  const[s,e]=pSel.split('|');const ws=Array.from({length:WEEKS},(_,i)=>i+1).filter(w=>blockOf(w)===pBlock);
  const rows=ws.map(w=>({w,e:get(w,s,e)}));const tops=rows.map(r=>topOf(r.e)).filter(x=>x!=null);const mx=tops.length?Math.max(...tops):0;
  d.hidden=false;
- d.innerHTML=`<h3>${esc(e)}</h3><p class="meta">${esc(s)} · Block ${pBlock}</p>`+rows.map(r=>{const t=topOf(r.e);return `<div class="wk"><span>Wk ${r.w}</span><span class="b"><i class="${t!=null&&t===mx?'best':''}" style="width:${t!=null&&mx?t/mx*100:0}%"></i></span><span>${t==null?'–':fmtN(t)+' '+UNIT}</span>${r.e?`<small>${esc(setsTxt(r.e.sets))||'no working sets'}${r.e.note?' — '+esc(r.e.note):''}</small>`:''}</div>`}).join('');
+ d.innerHTML=`<h3>${esc(e)}</h3><p class="meta">${esc(s)} · Block ${pBlock}</p>`+rows.map(r=>{const t=topOf(r.e);return `<div class="wk"><span>Wk ${r.w}</span><span class="b"><i class="${t!=null&&t===mx?'best':''}" style="width:${t!=null&&mx?t/mx*100:0}%"></i></span><span>${t==null?'–':fmtN(t)+' '+UNIT}</span>${r.e?`<small>${r.e.sub?'Did '+esc(r.e.sub)+': ':''}${esc(setsTxt(r.e.sets))||'no working sets'}${r.e.note?' — '+esc(r.e.note):''}</small>`:''}</div>`}).join('');
 }
 $('blocks').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;pBlock=+b.dataset.b;pSel=null;renderProgress()});
 $('ptab').addEventListener('click',ev=>{const r=ev.target.closest('tr[data-key]');if(!r)return;pSel=pSel===r.dataset.key?null:r.dataset.key;renderProgress();if(pSel)$('detail').scrollIntoView({block:'nearest',behavior:'smooth'})});
@@ -418,7 +580,7 @@ function renderHistory(){
  for(const e of entries.values()){if(!hasData(e))continue;const k=(e.date||'')+'|'+e.w+'|'+e.s;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e)}
  const keys=[...groups.keys()].sort((a,b)=>{const[da,wa,sa]=a.split('|'),[dbb,wb,sb]=b.split('|');return (dbb||'').localeCompare(da||'')||wb-wa||SESSIONS.indexOf(sb)-SESSIONS.indexOf(sa)});
  $('hist').innerHTML=keys.length?keys.map(k=>{const[d,w,s]=k.split('|');const order=tplFor(+w,s).map(t=>t.e);const list=groups.get(k).sort((a,b)=>order.indexOf(a.e)-order.indexOf(b.e));const vol=list.reduce((a,e)=>a+volOf(e),0);
-  return `<div class="hs"><h3>${esc(fmtDate(d))} · Week ${esc(w)} ${esc(s)}</h3><p class="m">${list.length} exercises · ${Math.round(vol).toLocaleString()} ${UNIT} volume</p>${list.map(e=>`<p><b>${esc(e.e)}</b> — ${esc(setsTxt(e.sets))||'no working sets'}${e.note?` <span class="m">· ${esc(e.note)}</span>`:''}</p>`).join('')}</div>`}).join(''):'<p class="lbl">Nothing logged yet.</p>';
+  return `<div class="hs"><h3>${esc(fmtDate(d))} · Week ${esc(w)} ${esc(s)}</h3><p class="m">${list.length} exercises · ${Math.round(vol).toLocaleString()} ${UNIT} volume</p>${list.map(e=>`<p><b>${esc(titleOf(e.e,e.sub))}</b>${e.sub?` <span class="m">(for ${esc(e.e)})</span>`:''} — ${esc(setsTxt(e.sets))||'no working sets'}${e.note?` <span class="m">· ${esc(e.note)}</span>`:''}</p>`).join('')}</div>`}).join(''):'<p class="lbl">Nothing logged yet.</p>';
 }
 const bmsg=m=>{$('bmsg').textContent=m};
 $('bexport').addEventListener('click',async()=>{
@@ -437,9 +599,9 @@ $('bimport').addEventListener('change',async ev=>{
  const f=ev.target.files?.[0];ev.target.value='';if(!f)return;
  try{
   const j=JSON.parse(await f.text());const list=Array.isArray(j)?j:j?.entries;
-  if(!Array.isArray(list)||!list.every(e=>e&&Number.isInteger(e.w)&&e.w>=1&&e.w<=WEEKS&&SESSIONS.includes(e.s)&&typeof e.e==='string'))throw new Error('not a backup from this app');
+  if(!Array.isArray(list)||!list.every(e=>e&&Number.isInteger(e.w)&&e.w>=1&&e.w<=MAX_BLOCKS*WEEKS_PER_BLOCK&&typeof e.s==='string'&&e.s.trim()&&typeof e.e==='string'&&e.e.trim()))throw new Error('not a backup from this app');
   const cleanSets=a=>(Array.isArray(a)?a:[]).slice(0,MAX_SETS).map(x=>({l:num(x?.l),r:reps(x?.r)})).filter(x=>x.l!=null||x.r!=null);
-  const next=new Map(list.map(e=>[idOf(e.w,e.s,e.e),{w:e.w,s:e.s,e:e.e.slice(0,120),date:ISO_DATE.test(e.date)?e.date:'',wu:cleanSets(e.wu).slice(0,MAX_WARMUPS),sets:cleanSets(e.sets),note:String(e.note??'').slice(0,2000),ts:Number(e.ts)||0}]));
+  const next=new Map(list.map(e=>[idOf(e.w,e.s,e.e),{w:e.w,s:e.s,e:e.e.slice(0,120),date:ISO_DATE.test(e.date)?e.date:'',wu:cleanSets(e.wu).slice(0,MAX_WARMUPS),sets:cleanSets(e.sets),note:String(e.note??'').slice(0,2000),ts:Number(e.ts)||0,...(typeof e.sub==='string'?{sub:e.sub.trim().slice(0,60)}:{})}]));
   if(!confirm(`Replace the ${entries.size} entries on this phone with ${next.size} entries from ${f.name}?`)){bmsg('Restore cancelled');return}
   try{localStorage.setItem(PREV_KEY,JSON.stringify([...entries.values()]))}catch{}
   entries=next;
@@ -449,21 +611,159 @@ $('bimport').addEventListener('change',async ev=>{
 $('copycsv').addEventListener('click',async()=>{
  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
  const cols=(p,n)=>Array.from({length:n},(_,i)=>[`${p}${i+1} load`,`${p}${i+1} reps`]).flat();
- const head=['Week','Date','Session','Exercise',...cols('WU',MAX_WARMUPS),...cols('Set',MAX_SETS),'Top load','Notes'];
- const rows=[...entries.values()].filter(hasData).sort((a,b)=>a.w-b.w||SESSIONS.indexOf(a.s)-SESSIONS.indexOf(b.s)).map(e=>{const p=(a,n)=>Array.from({length:n},(_,i)=>[a?.[i]?.l??'',a?.[i]?.r??'']).flat();return[e.w,e.date,e.s,e.e,...p(e.wu,MAX_WARMUPS),...p(e.sets,MAX_SETS),topOf(e)??'',e.note].map(q).join(',')});
+ const head=['Week','Date','Session','Exercise','Done as',...cols('WU',MAX_WARMUPS),...cols('Set',MAX_SETS),'Top load','Notes'];
+ const rows=[...entries.values()].filter(hasData).sort((a,b)=>a.w-b.w||SESSIONS.indexOf(a.s)-SESSIONS.indexOf(b.s)).map(e=>{const p=(a,n)=>Array.from({length:n},(_,i)=>[a?.[i]?.l??'',a?.[i]?.r??'']).flat();return[e.w,e.date,e.s,e.e,doneAs(e),...p(e.wu,MAX_WARMUPS),...p(e.sets,MAX_SETS),topOf(e)??'',e.note].map(q).join(',')});
  try{await navigator.clipboard.writeText([head.map(q).join(','),...rows].join('\n'));bmsg('Copied — paste into Excel or Sheets')}catch{bmsg('Copy was blocked')}
 });
 
 /* ---------- Tabs ---------- */
 function show(v){
  view=v;
- for(const x of ['log','progress','history'])$('v-'+x).hidden=x!==v;
+ for(const x of ['log','progress','history','settings'])$('v-'+x).hidden=x!==v;
+ $('opensettings').setAttribute('aria-pressed',v==='settings');
  document.querySelectorAll('nav.tabs button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
- if(v==='log')renderLog();else if(v==='progress')renderProgress();else renderHistory();
+ if(v==='log')renderLog();else if(v==='progress')renderProgress();else if(v==='settings')renderSettings();else renderHistory();
  scrollTo(0,0);
 }
 document.querySelector('nav.tabs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)show(b.dataset.v)});
+$('opensettings').addEventListener('click',()=>show(view==='settings'?'log':'settings'));
 
+/* ---------- Settings ---------- */
+const pmsg=m=>{$('pmsg').textContent=m};
+let edB=1,edS=null;
+function renderSettings(){
+ $('pname').value=meta.profile?.name||'';
+ $('pinfo').textContent=`${planName} · ${BLOCKS} block${BLOCKS>1?'s':''} · ${WEEKS} weeks · ${SESSIONS.length} sessions a week (${SESSIONS.join(', ')}) · ${T.length} exercises${planCustom?' · your own version':''}`;
+ $('preset').hidden=!planCustom;
+ if(!$('editor').hidden)renderEditor();
+}
+$('pname').addEventListener('input',()=>{meta.profile={...meta.profile,name:$('pname').value.trim().slice(0,40)};persist();header()});
+
+/* plan changed: save, recompute weeks/sessions, keep the Log on a valid session */
+function planChanged(list,name,custom){
+ applyPlan(list,name,custom);savePlan();
+ if(cur.w>WEEKS)cur.w=WEEKS;if(!SESSIONS.includes(cur.s))cur.s=SESSIONS[0];
+ if(pBlock>BLOCKS){pBlock=1;pSel=null}
+ header();
+}
+/* edits replace the plan with an editable copy */
+const editable=()=>T.map(t=>({...t,subs:[...t.subs]}));
+
+function renderEditor(){
+ $('edname').value=planName;
+ if(edB>BLOCKS)edB=1;
+ const all=SESSIONS;
+ if(!edS||!all.includes(edS))edS=all[0];
+ $('edblocks').innerHTML=Array.from({length:BLOCKS},(_,i)=>i+1).map(b=>`<button data-b="${b}" aria-pressed="${b===edB}">Block ${b}</button>`).join('');
+ $('edsess').innerHTML=all.map(s=>`<button data-s="${esc(s)}" aria-pressed="${s===edS}">${esc(s)}</button>`).join('');
+ const list=T.filter(t=>t.b===edB&&t.s===edS);
+ const f=(k,label,v,cls='',extra='')=>`<label class="fld ${cls}">${label}<input data-f="${k}" value="${esc(v)}" ${extra}></label>`;
+ $('edlist').innerHTML=list.length?list.map((t,i)=>`<div class="ed" data-e="${esc(t.e)}">
+  <div class="g">${f('e','Exercise',t.e,'full','maxlength="80"')}${f('n','Working sets',t.n,'','inputmode="numeric" maxlength="1"')}${f('r','Reps',t.r,'','maxlength="30"')}${f('rpe','Target RPE',t.rpe||'','','placeholder="e.g. 8-9" maxlength="12"')}${f('wu','Warm-ups',t.wu,'','maxlength="10"')}${f('rest','Rest',t.rest,'','maxlength="20"')}${f('subs','Substitutes (separate with |)',t.subs.join(' | '),'full')}</div>
+  <div class="eacts"><button data-mv="-1" ${i===0?'disabled':''} aria-label="Move up">↑</button><button data-mv="1" ${i===list.length-1?'disabled':''} aria-label="Move down">↓</button><button class="del" data-del>Delete</button></div></div>`).join(''):'<p class="lbl">No exercises in this session yet.</p>';
+}
+$('pedit').addEventListener('click',()=>{const ed=$('editor');ed.hidden=!ed.hidden;$('pedit').textContent=ed.hidden?'Edit plan':'Close editor';if(!ed.hidden){edB=blockOf(cur.w);edS=cur.s;renderEditor();ed.scrollIntoView({block:'start',behavior:'smooth'})}});
+$('edblocks').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;edB=+b.dataset.b;renderEditor()});
+$('edsess').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;edS=b.dataset.s;renderEditor()});
+$('edname').addEventListener('change',()=>{const n=$('edname').value.trim().slice(0,40)||DEFAULT_PLAN_NAME;planChanged(editable(),n,true);renderSettings()});
+
+/* move logged data (and remembered rows/swaps) when an exercise is renamed */
+function renameLogged(b,sess,from,to){
+ for(let w=(b-1)*WEEKS_PER_BLOCK+1;w<=b*WEEKS_PER_BLOCK;w++){
+  const a=idOf(w,sess,from),z=idOf(w,sess,to);
+  const e=entries.get(a);if(e){entries.delete(a);entries.set(z,{...e,e:to})}
+  for(const k of ['rows','swaps'])if(meta[k]&&a in meta[k]){meta[k][z]=meta[k][a];delete meta[k][a]}
+ }
+ persist();
+}
+$('edlist').addEventListener('change',ev=>{
+ const inp=ev.target.closest('input[data-f]');if(!inp)return;
+ const box=inp.closest('.ed'),old=box.dataset.e,k=inp.dataset.f;
+ const list=editable(),i=list.findIndex(t=>t.b===edB&&t.s===edS&&t.e===old);if(i<0)return;
+ const row={...list[i]};
+ if(k==='subs')row.subs=inp.value.split('|');else row[k]=inp.value;
+ list[i]=row;
+ let next;try{next=normPlan(list)}catch(err){pmsg('Not saved: '+err.message);inp.value=k==='subs'?T[i].subs.join(' | '):T[i][k]??'';return}
+ const renamed=k==='e'&&next[i].e!==old;
+ if(renamed)renameLogged(edB,edS,old,next[i].e);
+ planChanged(next,planName,true);
+ pmsg(renamed?`Renamed to ${next[i].e}. Logged sets moved with it.`:'Plan saved');
+ renderSettings();
+});
+$('edlist').addEventListener('click',ev=>{
+ const box=ev.target.closest('.ed');if(!box)return;
+ const list=editable(),i=list.findIndex(t=>t.b===edB&&t.s===edS&&t.e===box.dataset.e);if(i<0)return;
+ const mv=ev.target.closest('[data-mv]'),del=ev.target.closest('[data-del]');
+ if(mv){
+  const same=list.map((t,j)=>j).filter(j=>list[j].b===edB&&list[j].s===edS);const pos=same.indexOf(i),j=same[pos+Number(mv.dataset.mv)];
+  if(j==null)return;[list[i],list[j]]=[list[j],list[i]];
+ }else if(del){
+  if(list.length===1){pmsg('A plan needs at least one exercise');return}
+  if(!confirm(`Delete ${list[i].e} from Block ${edB} ${edS}? Anything already logged for it stays in History.`))return;
+  list.splice(i,1);
+ }else return;
+ planChanged(normPlan(list),planName,true);pmsg('Plan saved');renderSettings();
+});
+$('edadd').addEventListener('click',()=>{
+ const list=editable();let name='New exercise',k=2;while(list.some(t=>t.b===edB&&t.s===edS&&t.e===name))name='New exercise '+k++;
+ const last=list.reduce((a,t,j)=>t.b===edB&&t.s===edS?j:a,-1);
+ list.splice(last<0?list.length:last+1,0,{b:edB,s:edS,d:0,e:name,wu:'1',n:2,r:'8-12',rpe:'',rest:'~2 min',subs:[]});
+ planChanged(normPlan(list),planName,true);renderSettings();
+ const inp=[...$('edlist').querySelectorAll('.ed')].at(-1)?.querySelector('input[data-f="e"]');inp?.focus();inp?.select();
+});
+
+/* CSV */
+const CSV_COLS=[['b','Block'],['s','Session'],['e','Exercise'],['wu','Warm-ups'],['n','Working sets'],['r','Reps'],['rpe','Target RPE'],['rest','Rest'],['subs','Substitutes']];
+const csvQ=v=>{const t=String(v??'');return /[",\n\r;|]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+function planCsv(){return [CSV_COLS.map(c=>c[1]).join(','),...T.map(t=>CSV_COLS.map(([k])=>csvQ(k==='subs'?t.subs.join(' | '):t[k])).join(','))].join('\r\n')}
+function parseCsv(text){
+ text=text.replace(/^\uFEFF/,'');
+ const first=text.split(/\r?\n/,1)[0];const sep=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':',';
+ const rows=[];let row=[],cell='',q=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(q){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
+  else if(c==='"')q=true;
+  else if(c===sep){row.push(cell);cell=''}
+  else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell=''}
+  else cell+=c;
+ }
+ if(cell||row.length){row.push(cell);rows.push(row)}
+ return rows.filter(r=>r.some(x=>x.trim()));
+}
+function planFromCsv(text){
+ const rows=parseCsv(text);if(rows.length<2)throw new Error('the file has no exercise rows');
+ const norm=h=>h.toLowerCase().replace(/[^a-z]/g,'');
+ const alias={block:'b',session:'s',day:'s',exercise:'e',warmups:'wu',warmup:'wu',workingsets:'n',sets:'n',reps:'r',targetrpe:'rpe',rpe:'rpe',rest:'rest',substitutes:'subs',swaps:'subs',subs:'subs'};
+ const idx={};rows[0].forEach((h,i)=>{const k=alias[norm(h)];if(k&&!(k in idx))idx[k]=i});
+ for(const [k,label] of [['b','Block'],['s','Session'],['e','Exercise']])if(!(k in idx))throw new Error(`missing the "${label}" column`);
+ return normPlan(rows.slice(1).map(r=>Object.fromEntries(Object.entries(idx).map(([k,i])=>[k,r[i]??'']))));
+}
+async function saveFile(name,type,data){
+ const file=new File([data],name,{type});
+ try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:name});return true}}catch(err){if(err?.name==='AbortError')return false}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);return true;
+}
+$('pexport').addEventListener('click',async()=>{
+ const name=planName.replace(/[^\w.-]+/g,'-').replace(/^-|-$/g,'').toLowerCase()+'-plan.csv';
+ pmsg(await saveFile(name,'text/csv','\uFEFF'+planCsv())?'Plan exported: '+name:'Export cancelled');
+});
+$('pimport').addEventListener('change',async ev=>{
+ const f=ev.target.files?.[0];ev.target.value='';if(!f)return;
+ try{
+  const list=planFromCsv(await f.text());
+  const blocks=Math.max(...list.map(t=>t.b)),sess=[...new Set(list.map(t=>t.s))];
+  if(!confirm(`Use the plan in ${f.name}? ${list.length} exercises, ${blocks} block${blocks>1?'s':''} (${blocks*WEEKS_PER_BLOCK} weeks), sessions: ${sess.join(', ')}. Your logged workouts are kept.`)){pmsg('Import cancelled');return}
+  planChanged(list,f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ').replace(/\bplan\b/i,'').trim().slice(0,40)||'My plan',true);
+  pmsg(`Imported ${list.length} exercises from ${f.name}`);renderSettings();
+ }catch(err){pmsg('Could not import: '+(err?.message||'unreadable file'))}
+});
+$('preset').addEventListener('click',()=>{
+ if(!confirm('Go back to the original Essentials 5x plan? Your edits to the plan are removed; logged workouts are kept.'))return;
+ planChanged(DEFAULT_T,DEFAULT_PLAN_NAME,false);$('editor').hidden=true;$('pedit').textContent='Edit plan';pmsg('Using the original plan');renderSettings();
+});
+
+loadPlan();
 loadStore();
 cur=startSession();
 header();show('log');

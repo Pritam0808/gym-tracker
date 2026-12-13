@@ -27,7 +27,8 @@ const test = base.test.extend({
         await page.locator(`#sessions button[data-s="${s}"]`).click();
         await expect(page.locator('#stitle')).toHaveText(`Week ${w} · ${s}`);
       },
-      card: name => page.locator('.ex', { has: page.getByRole('heading', { name, exact: true }) }),
+      /** A card by its planned exercise (stays the same when the exercise is swapped). */
+      card: name => page.locator(`.ex[data-e="${name.replace(/"/g, '\\"')}"]`),
       field: (card, kind, i, f) => card.locator(`input[data-k="${kind}"][data-i="${i}"][data-f="${f}"]`),
       tab: async v => page.locator(`nav.tabs button[data-v="${v}"]`).click(),
       stored: () => page.evaluate(() => JSON.parse(localStorage.getItem('e5-entries-v1') || 'null')),
