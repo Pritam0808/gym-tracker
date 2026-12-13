@@ -103,8 +103,8 @@ test.describe('restore backup', () => {
   for (const [why, body] of [
     ['not JSON', 'this is not json'],
     ['no entries', { hello: 1 }],
-    ['week out of range', { entries: [entry(13, 'Upper', 'x')] }],
-    ['unknown session', { entries: [entry(1, 'Chest', 'x')] }],
+    ['week out of range', { entries: [entry(99, 'Upper', 'x')] }],
+    ['a session that is not text', { entries: [entry(1, 5, 'x')] }],
     ['missing exercise name', { entries: [{ w: 1, s: 'Upper' }] }],
   ]) {
     test(`rejects a file with ${why} and changes nothing`, async ({ app, page }) => {
