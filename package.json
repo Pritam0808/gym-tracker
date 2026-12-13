@@ -1,0 +1,13 @@
+{
+  "name": "essentials-5x-tracker",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Offline workout tracker for the Essentials 5x program",
+  "scripts": {
+    "serve": "node tests/server.mjs",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
