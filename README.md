@@ -31,6 +31,7 @@ npm test
 | `tests/timer.spec.js` | Rest lengths, countdown, +30s, the end-of-rest beep, Done, not covering cards |
 | `tests/progress.spec.js` | Totals, block tables, best and gain, the per-exercise detail |
 | `tests/history.spec.js` | Session list, backup reminder, save backup (download and share sheet), restore checks, CSV |
+| `tests/layout.spec.js` | Every screen fits at 320, 375, 393, 402 and 440 points wide (all iPhones, with and without Display Zoom) |
 | `tests/resilience.spec.js` | Storage blocked or damaged, working offline, picking up a new version |
 
 GitHub Actions runs the tests on every push (`.github/workflows/test.yml`).

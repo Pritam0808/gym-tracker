@@ -41,7 +41,9 @@ nav.tabs button[aria-current]{color:var(--accent)}
 
 .chips{display:flex;gap:6px;padding:12px 0 4px;overflow-x:auto;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chips.wrapx{flex-wrap:wrap}
+#weeks{-webkit-mask-image:linear-gradient(to right,#000 85%,transparent);mask-image:linear-gradient(to right,#000 85%,transparent);padding-right:24px}
+#sessions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}
+#sessions button{padding:0 4px;min-width:0;font-size:15px}
 .chips button{flex:none;min-width:44px;height:44px;border:0;border-radius:22px;background:var(--field);font-weight:600;padding:0 14px}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .chips button.done{box-shadow:inset 0 -3px 0 var(--band)}
@@ -60,10 +62,13 @@ nav.tabs button[aria-current]{color:var(--accent)}
 </header>
 
 <style>
-.shead{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;justify-content:space-between;margin:16px 0 6px}
+.shead{margin:16px 0 6px}
 .shead h2{font-size:32px}
-.shead label{font-size:13px;color:var(--mute);display:grid;gap:2px}
-.shead input{height:44px;border:1px solid var(--line);background:var(--field);border-radius:10px;padding:0 10px;font-size:16px}
+.sdate{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:10px}
+.sdate label{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:10px}
+.sdate input{height:44px;min-width:150px;border:1px solid var(--line);background:var(--field);border-radius:10px;padding:0 10px;font-size:16px;color:var(--ink)}
+.sdate small{font-size:13px;color:var(--mute)}
+.nw{white-space:nowrap}
 .stats{display:flex;flex-wrap:wrap;gap:4px 26px;padding:8px 0 14px;border-bottom:2px solid var(--ink)}
 .stats b{font-size:26px;font-weight:800;display:block;line-height:1.1}
 .stats span{font-size:13px;color:var(--mute)}
@@ -95,7 +100,7 @@ nav.tabs button[aria-current]{color:var(--accent)}
  <div class="chips wrapx" id="sessions"></div>
  <div class="shead">
   <h2 id="stitle">Week</h2>
-  <label>Session date<input type="date" id="sdate"></label>
+  <div class="sdate"><label>Session date<input type="date" id="sdate"></label><small id="sdatehint">Set to today when you log a set</small></div>
  </div>
  <div class="stats" id="sstats"></div>
  <p id="status"></p>
@@ -103,14 +108,18 @@ nav.tabs button[aria-current]{color:var(--accent)}
 </section>
 
 <style>
-.kpi{display:flex;flex-wrap:wrap;gap:8px 32px;margin:16px 0 8px}
-.kpi b{font-size:38px;font-weight:800;line-height:1;display:block}
+.kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;margin:16px 0 8px}
+@media (min-width:520px){.kpi{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi b{font-size:38px;font-weight:800;line-height:1.05;display:block;white-space:nowrap}
 .kpi span{font-size:13px;color:var(--mute)}
 .scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{padding:10px 7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td:not(:first-child){font-variant-numeric:tabular-nums}
+th,td{padding:10px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th{font-size:12px;color:var(--mute);font-weight:500}
-th:first-child,td:first-child{text-align:left;white-space:normal;min-width:140px}
+th:first-child,td:first-child{text-align:left;white-space:normal;padding-left:0;width:99%}
+@media (min-width:480px){table{font-size:15px}th,td{padding:10px 7px}}
+@media (max-width:359px){table{font-size:13px}th,td{padding:9px 3px}.wkp{display:none}}
 tbody tr{cursor:pointer}
 tbody tr[aria-selected=true]{background:var(--field)}
 tr.sess td{font-size:19px;font-weight:800;text-align:left;cursor:default;border-bottom:2px solid var(--ink);padding-top:18px}
@@ -142,7 +151,8 @@ tr.sess td{font-size:19px;font-weight:800;text-align:left;cursor:default;border-
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 .btns button,.btns label{height:44px;border:0;border-radius:22px;background:var(--ink);color:var(--bg);padding:0 18px;font-weight:600;display:inline-flex;align-items:center;cursor:pointer;font-size:15px}
 .btns .sec{background:none;color:var(--ink);border:1px solid var(--line)}
-#bmsg{font-size:13px;color:var(--mute);margin:10px 0 0;min-height:18px}
+#bmsg{font-size:13px;color:var(--mute);margin:10px 0 0}
+#bmsg:empty{display:none}
 </style>
 <section id="v-history" hidden>
  <div class="backup">
@@ -161,13 +171,15 @@ tr.sess td{font-size:19px;font-weight:800;text-align:left;cursor:default;border-
 
 <style>
 .timer{position:fixed;left:12px;right:12px;bottom:calc(var(--navh) + env(safe-area-inset-bottom) + 10px);margin:0 auto;max-width:520px;background:var(--ink);color:var(--bg);border-radius:16px;padding:12px 16px;display:flex;align-items:center;gap:14px;z-index:11;box-shadow:0 8px 30px rgba(0,0,0,.25)}
-.timer b{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;min-width:86px}
-.timer span{flex:1;font-size:14px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timer .ti{flex:1;display:grid;min-width:0}
+.timer b{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.timer span{font-size:13px;line-height:1.3;opacity:.85;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+@media (max-width:359px){.timer{gap:8px;padding:10px 12px}.timer button{padding:0 10px}}
 .timer button{height:40px;border:0;border-radius:20px;padding:0 14px;font-weight:600;background:var(--bg);color:var(--ink)}
 .timer.over{background:var(--yel);color:#111}
 .timer.over button{background:#111;color:#fff}
 </style>
-<div class="timer" id="timer" hidden role="status"><b id="tclock">0:00</b><span id="tlabel">Rest</span><button id="tplus">+30s</button><button id="tstop">Done</button></div>
+<div class="timer" id="timer" hidden role="status"><div class="ti"><b id="tclock">0:00</b><span id="tlabel">Rest</span></div><button id="tplus">+30s</button><button id="tstop">Done</button></div>
 
 <nav class="tabs" aria-label="Sections">
  <button data-v="log"><svg viewBox="0 0 24 24"><path d="M6 6v12M18 6v12M3 9v6M21 9v6M6 12h12"/></svg>Log</button>
@@ -271,7 +283,7 @@ function cardHtml(t){
  const e=get(cur.w,cur.s,t.e)||{};const drop=/dropset/i.test(t.r);
  return `<article class="ex" data-e="${esc(t.e)}">
  <h3>${esc(t.e)}</h3>
- <p class="meta">${t.n} working set${t.n>1?'s':''} × ${esc(t.r)} reps · rest ${esc(t.rest)} · ${esc(t.wu)} warm-up${t.wu==='1'?'':'s'}</p>
+ <p class="meta"><span class="nw">${t.n} working set${t.n>1?'s':''} × ${esc(t.r)} reps</span> · <span class="nw">rest ${esc(t.rest)}</span> · <span class="nw">${esc(t.wu)} warm-up${t.wu==='1'?'':'s'}</span></p>
  <p class="last" data-last></p>
  <div class="rows" data-rows="wu"><span class="h"></span><span class="h">Load (${UNIT})</span><span class="h">Reps</span>${rowsHtml('wu',e.wu||[],parseCount(t.wu))}</div>
  <div class="rows" data-rows="sets" style="margin-top:6px">${rowsHtml('sets',e.sets||[],t.n+(drop?1:0))}</div>
@@ -295,7 +307,7 @@ function calcFor(card,t){
 function renderLog(){
  chips();
  $('stitle').textContent=`Week ${cur.w} · ${cur.s}`;
- $('sdate').value=sessionDate();
+ $('sdate').value=sessionDate();$('sdatehint').hidden=!!$('sdate').value;
  $('weeks').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'});
  const list=tplFor(cur.w,cur.s);
  $('cards').innerHTML=list.map(cardHtml).join('');
@@ -307,7 +319,7 @@ function saveCard(card){
  const t=tplFor(cur.w,cur.s).find(x=>x.e===card.dataset.e);if(!t)return;
  const id=idOf(cur.w,cur.s,t.e),e=readCard(card,t);
  if(hasData(e)){
-  const date=$('sdate').value||today();if(!$('sdate').value)$('sdate').value=date;
+  const date=$('sdate').value||today();if(!$('sdate').value){$('sdate').value=date;$('sdatehint').hidden=true}
   entries.set(id,{...e,date,ts:Date.now()});
  }else entries.delete(id);
  calcFor(card,t);
@@ -327,7 +339,7 @@ $('cards').addEventListener('click',ev=>{
  box.querySelector(`input[data-i="${n}"]`).focus();
 });
 $('sdate').addEventListener('change',()=>{
- const d=$('sdate').value;if(!ISO_DATE.test(d))return;
+ const d=$('sdate').value;$('sdatehint').hidden=!!d;if(!ISO_DATE.test(d))return;
  for(const t of tplFor(cur.w,cur.s)){const id=idOf(cur.w,cur.s,t.e),e=entries.get(id);if(e)entries.set(id,{...e,date:d})}
  status(persist()?'Date saved':'Could not save the date');
 });
@@ -356,7 +368,7 @@ function tick(){
  if(left<=0){$('tlabel').textContent='Rest over — next set';if(!tAlerted){tAlerted=true;beep()}}
 }
 function startRest(secs,name){
- tEnd=Date.now()+secs*1000;tAlerted=false;$('tlabel').textContent='Rest · '+name;$('timer').hidden=false;document.body.classList.add('timing');
+ tEnd=Date.now()+secs*1000;tAlerted=false;$('tlabel').textContent=name;$('timer').hidden=false;document.body.classList.add('timing');
  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume?.()}catch{}
  keepAwake(true);
  clearInterval(tTick);tick();tTick=setInterval(tick,1000);
@@ -372,7 +384,7 @@ function renderProgress(){
  for(const e of entries.values()){sets+=(e.sets||[]).filter(x=>x.l!=null&&x.r!=null).length;vol+=volOf(e);const b=bestBefore(e.w,e.s,e.e),t=topOf(e);if(t!=null&&b!=null&&t>b)prs++}
  $('kpi').innerHTML=`<div><b>${sessions}</b><span>sessions</span></div><div><b>${sets}</b><span>working sets</span></div><div><b>${prs}</b><span>new bests</span></div><div><b>${(vol/1000).toFixed(1)} t</b><span>total lifted</span></div>`;
  $('blocks').innerHTML=Array.from({length:BLOCKS},(_,i)=>i+1).map(b=>`<button data-b="${b}" aria-pressed="${b===pBlock}">Block ${b} · Wk ${(b-1)*WEEKS_PER_BLOCK+1}–${b*WEEKS_PER_BLOCK}</button>`).join('');
- const ths=document.querySelectorAll('thead th');for(let i=0;i<WEEKS_PER_BLOCK;i++)ths[i+1].textContent='Wk '+((pBlock-1)*WEEKS_PER_BLOCK+i+1);
+ const ths=document.querySelectorAll('thead th');for(let i=0;i<WEEKS_PER_BLOCK;i++)ths[i+1].innerHTML='<span class="wkp">Wk </span>'+((pBlock-1)*WEEKS_PER_BLOCK+i+1);
  let h='',last='';
  for(const t of T.filter(x=>x.b===pBlock)){
   if(t.s!==last){h+=`<tr class="sess"><td colspan="7">${t.s}</td></tr>`;last=t.s}

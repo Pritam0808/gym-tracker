@@ -27,7 +27,7 @@ test('starts with the exercise\'s rest time', async ({ app, page }) => {
   await app.card('Flat DB Press (Heavy)').locator('[data-rest]').click();
   await expect(t.box).toBeVisible();
   await expect(t.clock).toHaveText('3:00');
-  await expect(t.label).toHaveText('Rest · Flat DB Press (Heavy)');
+  await expect(t.label).toHaveText('Flat DB Press (Heavy)');
 });
 
 test('uses 2 min and 1.5 min rests', async ({ app, page }) => {
@@ -36,7 +36,7 @@ test('uses 2 min and 1.5 min rests', async ({ app, page }) => {
   await expect(t.clock).toHaveText('2:00');
   await app.card('A2: EZ Bar Curl').locator('[data-rest]').click();
   await expect(t.clock).toHaveText('1:30');
-  await expect(t.label).toHaveText('Rest · A2: EZ Bar Curl');
+  await expect(t.label).toHaveText('A2: EZ Bar Curl');
 });
 
 test('counts down', async ({ app, page }) => {
